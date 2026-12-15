@@ -29,7 +29,7 @@ export default {
 
   // 관리자 로그인에 쓸 이메일(Firebase Authentication에 만든 계정).
   // firestore.rules 안의 이메일과 똑같이 적어야 해요.
-  adminEmails: ['woo090115@gmail.com'],
+  adminEmails: ['woo090115@gmail.com'],  // 관리자를 더 넣으려면 ['woo090115@gmail.com', '다른사람@gmail.com'] (firestore.rules에도 같은 주소를 넣어야 해요)
 
   // 테스트 모드에서만 쓰는 관리자 비밀번호 (Firebase 연결 후에는 안 씀)
   testPassword: 'admin',

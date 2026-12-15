@@ -224,3 +224,11 @@ dialog h3{margin:0 0 14px}
 .dcb{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--blue);color:var(--onblue);font-weight:700;font-size:.75em;vertical-align:middle}
 #discIn{border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--bg)}
 .cprice{margin:4px 0 6px;font-weight:700;font-size:14px}
+
+.fchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}.fchips button{flex:0 0 auto;min-width:64px;min-height:52px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:14px;line-height:1.25}.fchips button.on{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+.fin{width:100%;box-sizing:border-box;min-height:46px;border:1px solid var(--line);border-radius:6px;padding:0 12px;background:var(--bg);margin:6px 0 10px}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.frow.in{opacity:.55}.frow.noshow{opacity:.5}
+.fbtn{display:flex;gap:6px;flex-wrap:wrap}.fbtn button,.frow>button{min-height:46px;min-width:64px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:700}.fbtn button.go,.frow>button.go{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+
+.stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stbox{border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:2px}.stbox b{font-size:24px}

@@ -9,6 +9,7 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && 'email' in request.auth.token
+        // 관리자를 더 넣으려면 쉼표로 이어서 적으세요: ['woo090115@gmail.com', 'other@gmail.com'] (config.js adminEmails와 같아야 해요)
         && request.auth.token.email in ['woo090115@gmail.com'];
     }
     function str(v, min, max) {
