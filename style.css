@@ -142,3 +142,6 @@ dialog h3{margin:0 0 14px}
 .testbar{background:#ffd84d;color:#3a2e00;font-size:14px}.testbar .wrap{padding-block:8px}
 .offbox{display:grid;gap:4px;background:var(--teal);color:#fff;border-radius:8px;padding:22px 20px;margin-bottom:4px}
 .offbox b{font-size:clamp(24px,4vw,32px);line-height:1.15}
+.intro{margin-top:36px;border-top:2px solid var(--ink);padding-top:20px;max-width:860px}
+.intro h2{font-size:24px;margin:0 0 12px}
+.intro p{font-size:18px;line-height:1.75;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}

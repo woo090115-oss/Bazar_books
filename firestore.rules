@@ -1,6 +1,6 @@
 rules_version = '2';
 // 바자르 책방 Firestore 보안 규칙
-// ※ '관리자이메일@example.com'을 config.js의 adminEmails와 똑같이 바꾼 뒤 게시하세요.
+// ※ 관리자 이메일은 config.js의 adminEmails와 똑같아야 해요.
 // ※ 협조bar(CoopBar) 프로젝트처럼 "전체 읽기 허용" 규칙이 있는 프로젝트에 같이 넣으면
 //    전화번호가 공개돼요. 새 Firebase 프로젝트에 이 파일 내용만 넣는 걸 권장해요.
 service cloud.firestore {
@@ -8,7 +8,7 @@ service cloud.firestore {
 
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email in ['관리자이메일@example.com'];
+        && request.auth.token.email in ['woo090115@gmail.com'];
     }
     function str(v, min, max) {
       return v is string && v.size() >= min && v.size() <= max;

@@ -53,7 +53,7 @@ function home() {
 /* ---------- 목록 ---------- */
 function filtered() {
   const q = view.q.trim().toLowerCase();
-  const r = books.filter(b => (!q || [b.title, b.subj, b.cat, b.memo].join(' ').toLowerCase().includes(q))
+  const r = books.filter(b => (!q || [b.title, b.subj, b.cat, b.intro, b.memo].join(' ').toLowerCase().includes(q))
     && (!view.cat.length || view.cat.includes(b.cat)) && (!view.sub.length || view.sub.includes(b.sub)) && (!view.grade.length || view.grade.includes(b.grade))
     && (!view.cond.length || view.cond.includes(b.cond)) && (!view.status.length || view.status.includes(b.status)));
   if (view.sort === 'name') r.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
@@ -92,9 +92,10 @@ function detail() {
   return `<div class="crumb"><a href="#home">홈</a> › <a href="#list" data-c="${esc(b.cat)}">${esc(b.cat)}</a>${b.sub ? ` › <a href="#list" data-c="${esc(b.cat)}" data-s="${esc(b.sub)}">${esc(b.sub)}</a>` : ''}</div>
   <div class="det"><div>${cover(b)}</div>
   <div><span class="tag">${catLabel(b)}</span><span class="tag">${esc(b.grade)}</span><h1>${esc(b.title)}</h1>${b.subj ? `<div class="small">${esc(b.subj)}</div>` : ''}${admCtl(b)}
-  <dl class="kv" style="margin-top:18px"><dt>나눔 가격</dt><dd><span class="big">${price(b)}</span></dd><dt>수량</dt><dd>${qty(b)}권</dd><dt>책 상태</dt><dd>${esc(b.cond)}</dd><dt>필기</dt><dd>${esc(b.note)}</dd><dt>나눔 상태</dt><dd>${stBadge(b)}</dd>${b.memo ? `<dt>메모</dt><dd>${esc(b.memo)}</dd>` : ''}</dl>
+  <dl class="kv" style="margin-top:18px"><dt>나눔 가격</dt><dd><span class="big">${price(b)}</span></dd><dt>수량</dt><dd>${qty(b)}권</dd><dt>책 상태</dt><dd>${esc(b.cond)}</dd><dt>필기</dt><dd>${esc(b.note)}</dd><dt>나눔 상태</dt><dd>${stBadge(b)}</dd></dl>
   <div class="box">나눔 날짜 <b>${esc(CONFIG.date)}</b> · 장소 <b>${esc(CONFIG.place)}</b><br>찜하기는 이 기기에만 저장되는 관심 목록이에요. 현장에서 먼저 온 사람에게 나눠요.</div></div>
-  <aside><div class="small">나눔 상태</div><div>${stBadge(b)}</div><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#list" style="display:flex;align-items:center;justify-content:center">목록으로</a><a class="btn" href="#apply" style="display:flex;align-items:center;justify-content:center">내 책 나눔 신청</a></aside></div>`;
+  <aside><div class="small">나눔 상태</div><div>${stBadge(b)}</div><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#list" style="display:flex;align-items:center;justify-content:center">목록으로</a><a class="btn" href="#apply" style="display:flex;align-items:center;justify-content:center">내 책 나눔 신청</a></aside></div>
+  ${(b.intro || b.memo) ? `<section class="intro"><h2>책 소개</h2><p>${esc(b.intro || b.memo)}</p></section>` : ''}`;
 }
 
 /* ---------- 나눔 신청 ---------- */
@@ -395,7 +396,7 @@ function openBook(id, pre) {
   editing = id ? books.find(b => b.id === id) : null;
   const b = editing || pre || {};
   $('#bookTitle').textContent = editing ? '책 수정' : '책 등록'; $('#bookMsg').textContent = '';
-  $('#f_title').value = b.title || ''; $('#f_subj').value = b.subj || ''; $('#f_memo').value = b.memo || '';
+  $('#f_title').value = b.title || ''; $('#f_subj').value = b.subj || ''; $('#f_intro').value = b.intro || b.memo || '';
   $('#f_cat').value = b.cat || CONFIG.cats[0]; syncSub(b.sub); $('#f_grade').value = b.grade || CONFIG.grades[0]; $('#f_cond').value = b.cond || CONFIG.conds[0]; $('#f_note').value = b.note || '없음'; $('#f_qty').value = qty(b); $('#f_img').value = '';
   $('#dlgBook').showModal();
 }
@@ -411,7 +412,7 @@ $('#bookForm').addEventListener('submit', async e => {
   try {
     const img = await shrink($('#f_img').files[0]);
     const sub = SUBS[$('#f_cat').value] ? $('#f_sub').value : '';
-    const d = { title: $('#f_title').value.trim(), cat: $('#f_cat').value, sub, subj: $('#f_subj').value.trim() || sub, grade: $('#f_grade').value, cond: $('#f_cond').value, note: $('#f_note').value, qty: Math.max(1, Math.min(99, parseInt($('#f_qty').value, 10) || 1)), memo: $('#f_memo').value.trim() };
+    const d = { title: $('#f_title').value.trim(), cat: $('#f_cat').value, sub, subj: $('#f_subj').value.trim() || sub, grade: $('#f_grade').value, cond: $('#f_cond').value, note: $('#f_note').value, qty: Math.max(1, Math.min(99, parseInt($('#f_qty').value, 10) || 1)), intro: $('#f_intro').value.trim().slice(0, 1000), memo: '' };
     if (!d.title) throw new Error('책 이름을 적어 주세요.');
     if (img) d.img = img;
     if (editing) await db.updateBook(editing.id, d);

@@ -39,7 +39,7 @@
 <label>종류(선택)<input id="f_subj" maxlength="20" placeholder="예: 교과서, 문제집, 소설, 역사, 에세이"></label>
 <div class="two"><label>대상 학년<select id="f_grade"></select></label><label>수량<input id="f_qty" type="number" inputmode="numeric" min="1" max="99" value="1"></label></div>
 <div class="two"><label>책 상태<select id="f_cond"></select></label><label>필기<select id="f_note"><option>없음</option><option>조금 있음</option><option>많이 있음</option></select></label></div>
-<label>메모(선택)<textarea id="f_memo" rows="2" maxlength="120"></textarea></label>
+<label>책 소개(선택)<textarea id="f_intro" rows="6" maxlength="1000" placeholder="어떤 책인지, 누구에게 좋은지, 어디까지 풀었는지 등"></textarea></label>
 <label>표지 사진(선택)<input type="file" id="f_img" accept="image/*"></label>
 <p class="err" id="bookMsg" style="margin:0"></p>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>취소</button><button class="btn p" id="bookSave">저장</button></div></form></dialog>
