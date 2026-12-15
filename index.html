@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>바자르 책방</title>
+<meta name="claude:search" content="학교 협동조합의 중고 책 나눔 바자르 사이트입니다. 온라인 서점처럼 검색창, 분류 메뉴, 책 목록과 필터, 책 상세 화면이 있고, 누구나 전화번호와 책 상태를 적어 책 나눔을 신청할 수 있습니다. 관리자는 신청을 확인하고 책을 등록합니다.">
+<meta name="description" content="선배들이 물려준 책을 찾아보고, 내 책을 나눔 신청하세요.">
+<meta property="og:title" content="바자르 책방">
+<meta property="og:description" content="선배들이 물려준 책을 찾아보고, 내 책을 나눔 신청하세요.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="strip"><div class="wrap"><b>BAZAR</b><span>대구국제고 학생 협동조합 · 선배들이 물려준 책을 나눠요</span></div></div>
+<header>
+ <div class="wrap hd">
+  <a class="logo" href="#home"><span id="logoName">바자르 책방</span><small>가칭</small></a>
+  <form class="sch" id="schForm" role="search"><input id="q" placeholder="책 이름, 과목, 출판사로 찾기" aria-label="책 검색"><button>검색</button></form>
+  <div class="hdr"><a class="btn give" href="#apply">책 나눔 신청</a><a class="btn" href="#wish" style="display:flex;align-items:center">찜 <span id="wishN" style="margin-left:4px;color:var(--blue)">0</span></a><button class="btn" id="adminBtn">관리자</button></div>
+ </div>
+ <div class="wrap"><nav class="cat" id="catNav"></nav></div>
+</header>
+<div class="adminbar"><div class="wrap"><b>관리자 모드</b><span class="mode" id="modeTag"></span><a class="btn p" href="#admin" style="display:flex;align-items:center">나눔 신청 관리 <span id="newN" style="margin-left:6px"></span></a><button class="btn" id="addBook">+ 책 등록</button><button class="btn" id="clearSample">예시 책 지우기</button></div></div>
+
+<main class="wrap" id="app"><p class="small">불러오는 중…</p></main>
+
+<footer><div class="wrap"><b id="footName">바자르 책방</b>대구국제고 학생 협동조합 바자르(BAZAR) 사업 · 학생 중고 물품을 모아 다시 나누는 활동<br><span id="modeFoot" style="opacity:.7"></span></div></footer>
+
+<dialog id="dlgLogin"><form class="fm" id="loginForm"><h3>관리자로 들어가기</h3>
+<label id="emailRow">관리자 이메일<input type="email" id="email" autocomplete="username"></label>
+<label>비밀번호<input type="password" id="pw" autocomplete="current-password"></label>
+<p class="err" id="pwMsg" style="margin:0"></p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>취소</button><button class="btn p">들어가기</button></div></form></dialog>
+
+<dialog id="dlgBook"><form class="fm" id="bookForm"><h3 id="bookTitle">책 등록</h3>
+<label>책 이름<input id="f_title" required maxlength="60"></label>
+<div class="two"><label>분류<select id="f_cat"></select></label><label>과목<input id="f_subj" maxlength="20" placeholder="예: 수학"></label></div>
+<div class="two"><label>출판사<input id="f_pub" maxlength="20"></label><label>대상 학년<select id="f_grade"></select></label></div>
+<div class="two"><label>책 상태<select id="f_cond"></select></label><label>필기<select id="f_note"><option>없음</option><option>조금 있음</option><option>많이 있음</option></select></label></div>
+<label>메모(선택)<textarea id="f_memo" rows="2" maxlength="120"></textarea></label>
+<label>표지 사진(선택)<input type="file" id="f_img" accept="image/*"></label>
+<p class="err" id="bookMsg" style="margin:0"></p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>취소</button><button class="btn p" id="bookSave">저장</button></div></form></dialog>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

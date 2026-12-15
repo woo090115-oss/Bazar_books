@@ -1,0 +1,43 @@
+rules_version = '2';
+// 바자르 책방 Firestore 보안 규칙
+// ※ '관리자이메일@example.com'을 config.js의 adminEmails와 똑같이 바꾼 뒤 게시하세요.
+// ※ 협조bar(CoopBar) 프로젝트처럼 "전체 읽기 허용" 규칙이 있는 프로젝트에 같이 넣으면
+//    전화번호가 공개돼요. 새 Firebase 프로젝트에 이 파일 내용만 넣는 걸 권장해요.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in ['관리자이메일@example.com'];
+    }
+    function str(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    // 책 목록: 누구나 보기, 관리자만 등록·수정·삭제
+    match /bz_books/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && str(request.resource.data.title, 1, 60)
+        && (!('img' in request.resource.data) || str(request.resource.data.img, 0, 300000));
+      allow delete: if isAdmin();
+    }
+
+    // 나눔 신청: 누구나 보내기만 가능, 보기·수정·삭제는 관리자만
+    match /bz_requests/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'grade', 'books', 'memo', 'agree', 'status', 'created'])
+        && str(request.resource.data.name, 1, 20)
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^01[016789]-[0-9]{3,4}-[0-9]{4}$')
+        && str(request.resource.data.grade, 0, 20)
+        && str(request.resource.data.memo, 0, 200)
+        && request.resource.data.books is list
+        && request.resource.data.books.size() >= 1
+        && request.resource.data.books.size() <= 20
+        && request.resource.data.agree == true
+        && request.resource.data.status == 'new'
+        && request.resource.data.created == request.time;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}
