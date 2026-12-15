@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(Firestore + Authentication) 또는 테스트 모드(localStorage)
-import CONFIG from './config.js?v=14';
+import CONFIG from './config.js?v=15';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 export const state = { mode: 'test', error: '' };

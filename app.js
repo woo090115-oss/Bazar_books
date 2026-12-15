@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=14';
-import * as db from './backend.js?v=14';
+import CONFIG from './config.js?v=15';
+import * as db from './backend.js?v=15';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -635,8 +635,8 @@ window.addEventListener('hashchange', () => { if (location.hash === '#apply') ap
   $('#modeFoot').textContent = db.state.error || (live ? '' : '테스트 모드로 실행 중이에요. config.js에 Firebase 정보를 넣으면 모두가 같은 목록을 봐요.');
   db.watchBooks(list => { books = list; loaded = true; refresh(); }, err => { loaded = true; toast('책 목록을 못 불러왔어요: ' + err.code); refresh(); });
   db.watchMeta(m => { meta = m; refresh(); });
-  db.watchWish(o => { wcnt = o; refresh(); }, err => toast('찜 수를 못 불러왔어요: ' + err.code));
-  db.watchQna(l => { qna = l; refresh(); }, err => toast('문의를 못 불러왔어요: ' + err.code));
+  db.watchWish(o => { wcnt = o; refresh(); }, err => { if (admin) toast('찜 수를 못 불러왔어요: ' + err.code + ' (firestore.rules를 다시 게시했는지 확인)'); });
+  db.watchQna(l => { qna = l; refresh(); }, err => { if (admin) toast('문의를 못 불러왔어요: ' + err.code + ' (firestore.rules를 다시 게시했는지 확인)'); });
   db.watchResv(l => { resv = l; loadedResv = true; refresh(); }, err => { loadedResv = true; toast('예약 현황을 못 불러왔어요: ' + err.code); refresh(); });
   setInterval(() => { if (location.hash === '#resv') refresh(); }, 30000);
   db.onAuth(isAdm => {
