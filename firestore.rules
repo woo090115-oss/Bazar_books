@@ -23,6 +23,29 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // 찜 수: 누구나 읽기, 1씩 올리거나 내리기만 가능(0 아래로는 못 내림)
+    match /bz_wishcnt/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n'])
+        && (request.resource.data.n == resource.data.n + 1
+          || (request.resource.data.n == resource.data.n - 1 && request.resource.data.n >= 0));
+      allow delete: if isAdmin();
+    }
+
+    // 책 문의: 누구나 읽기·쓰기(전화번호 같은 개인정보는 받지 않음), 답변·수정·삭제는 관리자만
+    match /bz_qna/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['bookId', 'name', 'text', 'created'])
+        && str(request.resource.data.bookId, 1, 60)
+        && str(request.resource.data.name, 0, 10)
+        && str(request.resource.data.text, 2, 300)
+        && request.resource.data.created == request.time;
+      allow update: if isAdmin()
+        && str(request.resource.data.answer, 0, 500);
+      allow delete: if isAdmin();
+    }
+
     // ---------- 바자르 입장 예약 ----------
     function meta() { return get(/databases/$(database)/documents/bz_meta/main).data; }
     function resvAfter(id) { return getAfter(/databases/$(database)/documents/bz_resv/$(id)); }

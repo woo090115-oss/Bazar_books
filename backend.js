@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(Firestore + Authentication) 또는 테스트 모드(localStorage)
-import CONFIG from './config.js?v=7';
+import CONFIG from './config.js?v=9';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 export const state = { mode: 'test', error: '' };
@@ -26,9 +26,9 @@ function sampleBooks() {
 }
 
 /* ---------- 테스트 모드 저장소 ---------- */
-const T = { subs: { books: new Set(), requests: new Set(), resv: new Set(), meta: new Set() }, auth: new Set() };
+const T = { subs: { books: new Set(), requests: new Set(), resv: new Set(), meta: new Set(), qna: new Set(), wishcnt: new Set() }, auth: new Set() };
 const M = {};
-const tGet = k => M[k] || (M[k] = load('bz_t3_' + k, k === 'meta' ? { open: false, cap: CONFIG.resv.defaultCap } : []));
+const tGet = k => M[k] || (M[k] = load('bz_t3_' + k, k === 'meta' ? { open: false, cap: CONFIG.resv.defaultCap } : k === 'wishcnt' ? {} : []));
 const tSet = (k, v) => { M[k] = v; save('bz_t3_' + k, v); T.subs[k].forEach(cb => cb(v)); };
 const tAdmin = () => { try { return sessionStorage.getItem('bz_t_admin') === '1'; } catch (e) { return false; } };
 
@@ -88,6 +88,40 @@ export async function updateRequest(id, d) {
 export async function deleteRequest(id) {
   if (!fb) { tSet('requests', tGet('requests').filter(r => r.id !== id)); return; }
   await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'bz_requests', id));
+}
+
+/* ---------- 찜 수 (누구나 읽기, 1씩 올리고 내리기만 가능) ----------
+   bz_wishcnt/{책id} : { n } */
+export function watchWish(cb, onErr) {
+  if (!fb) { cb(tGet('wishcnt')); T.subs.wishcnt.add(cb); return; }
+  const { fs, db } = fb;
+  fs.onSnapshot(fs.collection(db, 'bz_wishcnt'), s => { const o = {}; s.docs.forEach(d => { o[d.id] = Math.max(0, d.data().n || 0); }); cb(o); }, e => onErr && onErr(e));
+}
+export async function changeWish(id, delta) {
+  if (!fb) { const o = { ...tGet('wishcnt') }; o[id] = Math.max(0, (o[id] || 0) + delta); tSet('wishcnt', o); return; }
+  await fb.fs.setDoc(fb.fs.doc(fb.db, 'bz_wishcnt', id), { n: fb.fs.increment(delta) }, { merge: true });
+}
+
+/* ---------- 책 문의 (누구나 읽기·쓰기, 답변·삭제는 관리자만) ----------
+   bz_qna/{id} : { bookId, name, text, created, answer?, answeredAt? } */
+export function watchQna(cb, onErr) {
+  if (!fb) { cb(tGet('qna')); T.subs.qna.add(cb); return () => T.subs.qna.delete(cb); }
+  const { fs, db } = fb;
+  return fs.onSnapshot(fs.query(fs.collection(db, 'bz_qna'), fs.orderBy('created', 'asc')),
+    s => cb(s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { ...x, id: d.id, created: ms(x.created), answeredAt: x.answeredAt ? ms(x.answeredAt) : 0 }; })),
+    e => onErr && onErr(e));
+}
+export async function addQna(d) {
+  if (!fb) { tSet('qna', [...tGet('qna'), { ...d, id: 'q' + Date.now(), created: Date.now() }]); return; }
+  await fb.fs.addDoc(fb.fs.collection(fb.db, 'bz_qna'), { ...d, created: fb.fs.serverTimestamp() });
+}
+export async function answerQna(id, answer) {
+  if (!fb) { tSet('qna', tGet('qna').map(q => q.id === id ? { ...q, answer, answeredAt: answer ? Date.now() : 0 } : q)); return; }
+  await fb.fs.updateDoc(fb.fs.doc(fb.db, 'bz_qna', id), { answer, answeredAt: answer ? fb.fs.serverTimestamp() : null });
+}
+export async function deleteQna(id) {
+  if (!fb) { tSet('qna', tGet('qna').filter(q => q.id !== id)); return; }
+  await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'bz_qna', id));
 }
 
 /* ---------- 관리자 로그인 ---------- */

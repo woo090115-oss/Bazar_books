@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=7';
-import * as db from './backend.js?v=7';
+import CONFIG from './config.js?v=9';
+import * as db from './backend.js?v=9';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +16,7 @@ const qty = b => Math.max(1, Math.min(99, parseInt(b.qty, 10) || 1));
 const sumQ = l => l.reduce((n, b) => n + qty(b), 0);
 
 let loadedResv = false;
-let books = [], requests = [], resv = [], meta = { open: false, cap: CONFIG.resv.defaultCap }, adminTab = 'req', admin = false, loaded = false, stopReq = null, pending = false;
+let books = [], requests = [], resv = [], qna = [], wcnt = {}, meta = { open: false, cap: CONFIG.resv.defaultCap }, adminTab = 'req', admin = false, loaded = false, stopReq = null, pending = false;
 let wish = load('bz_wish', []), mine = load('bz_mine', []);
 let view = { q: '', cat: [], sub: [], cond: [], status: ['left', 'hold'], sort: 'new', book: null };
 const SUBS = CONFIG.subs || {};
@@ -29,7 +29,9 @@ let rows = [blankRow()];
 $('#logoName').textContent = $('#footName').textContent = CONFIG.name;
 
 /* ---------- 공통 조각 ---------- */
-const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div></div>`;
+const wn = b => wcnt[b.id] || 0;
+const heart = b => { const on = wish.includes(b.id); return `<i class="hrt ${on ? 'on' : ''}" title="찜 ${wn(b)}개">${on ? '♥' : '♡'} ${wn(b)}</i>`; };
+const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div>${heart(b)}</div>`;
 const condPrice = c => { const p = (meta.price && meta.price[c]) || CONFIG.price[c]; return p && p !== '미정' ? p : ''; };
 const price = b => { const p = (b.price || '').trim() || condPrice(b.cond); return p ? esc(p) : '가격 미정'; };
 const stBadge = b => `<span class="st ${esc(b.status)}">${ST[b.status] || ''}</span>`;
@@ -82,7 +84,7 @@ function list(title) {
   <div><div class="bar"><h2>${esc(title || '책 목록')} <span class="small">(${r.length})</span></h2>${isWish ? '' : [['new', '최신순'], ['name', '이름순'], ['wish', '찜한 책 먼저']].map(([k, v]) => `<button data-sort="${k}" class="${view.sort === k ? 'on' : ''}">${v}</button>`).join('')}<button class="btn" id="fltBtn" style="color:var(--ink);font-size:14px">필터</button></div>
   ${subTabs()}
   ${r.length ? r.map(b => `<article class="row"><a href="#book" data-b="${esc(b.id)}">${cover(b)}</a><div><h3><a href="#book" data-b="${esc(b.id)}"><em>[${catLabel(b)}]</em> ${esc(b.title)}</a></h3><div class="small">${b.subj ? esc(b.subj) : ''}</div><div class="price">${price(b)} <small>${esc(b.cond)}</small></div><div>${stBadge(b)} <span class="small">수량 <b style="color:var(--ink)">${qty(b)}권</b> · 필기 ${esc(b.note)}</span></div><div style="margin-top:6px">${b.subj ? `<span class="tag">#${esc(b.subj)}</span>` : ''}${b.sample ? '<span class="tag">#예시</span>' : ''}</div>${(b.intro || b.memo) ? `<p class="rintro">${esc(b.intro || b.memo)}</p>` : ''}${admCtl(b)}</div>
-  <div class="act"><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#book" data-b="${esc(b.id)}" style="display:flex;align-items:center;justify-content:center">자세히 보기</a></div></article>`).join('') : `<div class="empty">${isWish ? '아직 찜한 책이 없어요.' : '조건에 맞는 책이 없어요.'}</div>`}</div></div>`;
+  <div class="act"><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '♥ 찜 해제' : '♡ 찜하기'} ${wn(b)}</button><a class="btn" href="#book" data-b="${esc(b.id)}" style="display:flex;align-items:center;justify-content:center">자세히 보기</a></div></article>`).join('') : `<div class="empty">${isWish ? '아직 찜한 책이 없어요.' : '조건에 맞는 책이 없어요.'}</div>`}</div></div>`;
 }
 
 /* ---------- 상세 ---------- */
@@ -93,9 +95,30 @@ function detail() {
   <div class="det"><div>${cover(b)}</div>
   <div><span class="tag">${catLabel(b)}</span><h1>${esc(b.title)}</h1>${b.subj ? `<div class="small">${esc(b.subj)}</div>` : ''}${admCtl(b)}
   <dl class="kv" style="margin-top:18px"><dt>나눔 가격</dt><dd><span class="big">${price(b)}</span></dd><dt>수량</dt><dd>${qty(b)}권</dd><dt>책 상태</dt><dd>${esc(b.cond)}</dd><dt>필기</dt><dd>${esc(b.note)}</dd><dt>나눔 상태</dt><dd>${stBadge(b)}</dd></dl>
-  <div class="box">나눔 날짜 <b>${esc(CONFIG.date)}</b> · 장소 <b>${esc(CONFIG.place)}</b><br>찜하기는 이 기기에만 저장되는 관심 목록이에요. 현장에서 먼저 온 사람에게 나눠요.</div></div>
-  <aside><div class="small">나눔 상태</div><div>${stBadge(b)}</div><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#list" style="display:flex;align-items:center;justify-content:center">목록으로</a><a class="btn" href="#apply" style="display:flex;align-items:center;justify-content:center">내 책 나눔 신청</a></aside></div>
-  ${(b.intro || b.memo) ? `<section class="intro"><h2>책 소개</h2><p>${esc(b.intro || b.memo)}</p></section>` : ''}`;
+  <div class="box">나눔 날짜 <b>${esc(CONFIG.date)}</b> · 장소 <b>${esc(CONFIG.place)}</b><br>찜 수는 모든 사람이 누른 찜을 합친 숫자예요. 현장에서 먼저 온 사람에게 나눠요.</div></div>
+  <aside><div class="small">나눔 상태</div><div>${stBadge(b)}</div><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '♥ 찜 해제' : '♡ 찜하기'} ${wn(b)}</button><a class="btn" href="#list" style="display:flex;align-items:center;justify-content:center">목록으로</a><a class="btn" href="#apply" style="display:flex;align-items:center;justify-content:center">내 책 나눔 신청</a></aside></div>
+  ${(b.intro || b.memo) ? `<section class="intro"><h2>책 소개</h2><p>${esc(b.intro || b.memo)}</p></section>` : ''}
+  ${qnaSection(b)}`;
+}
+/* ---------- 책 문의 ---------- */
+const qnaItem = (q, showBook) => {
+  const bk = showBook ? books.find(x => x.id === q.bookId) : null;
+  return `<li class="qi ${q.answer ? 'ans' : ''}"><div class="qh">${showBook ? `<a href="#book" data-b="${esc(q.bookId)}" class="qbook">${bk ? esc(bk.title) : '(지워진 책)'}</a>` : ''}<b>${esc(q.name || '익명')}</b><span class="small">${when(q.created)}</span><span class="qs ${q.answer ? 'd' : ''}">${q.answer ? '답변 완료' : '답변 대기'}</span></div>
+  <p class="qt">${esc(q.text)}</p>
+  ${q.answer ? `<div class="qa"><b>협동조합 답변</b><p>${esc(q.answer)}</p></div>` : ''}
+  ${admin ? `<div class="qadm"><textarea id="qa_${esc(q.id)}" maxlength="500" rows="2" placeholder="답변 쓰기 (모두에게 보여요)">${esc(q.answer || '')}</textarea><button class="btn p" data-qans="${esc(q.id)}">답변 저장</button><button class="btn" data-qdel="${esc(q.id)}">문의 삭제</button></div>` : ''}</li>`;
+};
+function qnaSection(b) {
+  const l = qna.filter(q => q.bookId === b.id);
+  return `<section class="qna"><h2>이 책에 대한 문의 <span>${l.length}</span></h2>
+  <form id="qnaForm" data-book="${esc(b.id)}"><div class="two"><label>이름 (선택)<input id="q_name" maxlength="10" placeholder="비우면 익명" autocomplete="off"></label><span class="small" style="align-self:end;padding-bottom:10px">문의 내용은 <b>모두에게 보여요.</b> 전화번호 같은 개인정보는 적지 마세요.</span></div>
+  <label>문의 내용<textarea id="q_text" maxlength="300" rows="3" placeholder="예: 필기가 어느 정도인가요? 몇 권 남았나요?"></textarea></label>
+  <div class="qrow"><span class="small" id="q_cnt">0/300</span><button class="btn p" id="qBtn" type="submit">문의 남기기</button></div><p class="err" id="qMsg" role="status"></p></form>
+  ${l.length ? `<ul class="qlist">${l.slice().reverse().map(q => qnaItem(q, false)).join('')}</ul>` : '<div class="empty" style="margin-top:14px">아직 문의가 없어요. 궁금한 점을 남겨 보세요.</div>'}</section>`;
+}
+function qnaAdmin() {
+  const l = qna.slice().sort((a, b) => (!a.answer - !b.answer) || b.created - a.created);
+  return `<p class="small" style="margin:4px 0 12px">책 상세 화면 아래에도 같은 문의가 보여요. 답변이 없는 문의가 먼저 나와요.</p>${l.length ? `<ul class="qlist">${l.map(q => qnaItem(q, true)).join('')}</ul>` : '<div class="empty">아직 받은 문의가 없어요.</div>'}`;
 }
 
 /* ---------- 나눔 신청 ---------- */
@@ -135,7 +158,8 @@ function mineView() {
 /* ---------- 관리자: 신청 관리 ---------- */
 function adminView() {
   if (!admin) return '<div class="empty">관리자만 볼 수 있어요. 오른쪽 위 "관리자"로 로그인해 주세요.</div>';
-  const tabs = `<div class="subtabs" style="padding-top:0;margin-bottom:14px"><button data-at="req" class="${adminTab === 'req' ? 'on' : ''}">나눔 신청 <span>${requests.filter(r => r.status === 'new').length}</span></button><button data-at="resv" class="${adminTab === 'resv' ? 'on' : ''}">입장 예약 <span>${resv.length}</span></button><button data-at="price" class="${adminTab === 'price' ? 'on' : ''}">가격 설정</button></div>`;
+  const tabs = `<div class="subtabs" style="padding-top:0;margin-bottom:14px"><button data-at="req" class="${adminTab === 'req' ? 'on' : ''}">나눔 신청 <span>${requests.filter(r => r.status === 'new').length}</span></button><button data-at="resv" class="${adminTab === 'resv' ? 'on' : ''}">입장 예약 <span>${resv.length}</span></button><button data-at="qna" class="${adminTab === 'qna' ? 'on' : ''}">책 문의 <span>${qna.filter(q => !q.answer).length}</span></button><button data-at="price" class="${adminTab === 'price' ? 'on' : ''}">가격 설정</button></div>`;
+  if (adminTab === 'qna') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${qnaAdmin()}`;
   if (adminTab === 'price') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${priceAdmin()}`;
   if (adminTab === 'resv') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${resvAdmin()}`;
   const cnt = k => requests.filter(r => k === 'all' || r.status === k).length;
@@ -256,10 +280,19 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
+  if (t.dataset.qans) {
+    const id = t.dataset.qans, v = ($('#qa_' + id)?.value || '').trim().slice(0, 500);
+    t.disabled = true;
+    try { await db.answerQna(id, v); toast(v ? '답변을 저장했어요.' : '답변을 지웠어요.'); } catch (err) { toast('저장 못 했어요: ' + (err.code || err.message)); t.disabled = false; }
+  }
+  if (t.dataset.qdel) {
+    if (!confirm('이 문의를 지울까요?')) return;
+    try { await db.deleteQna(t.dataset.qdel); toast('문의를 지웠어요.'); } catch (err) { toast('지우지 못했어요: ' + (err.code || err.message)); }
+  }
   if (t.id === 'priceSave' || t.id === 'priceFree') {
     const pr = {}; document.querySelectorAll('[data-pc]').forEach(i => { pr[i.dataset.pc] = t.id === 'priceFree' ? '무료' : i.value.trim().slice(0, 20); });
     try { await db.setMeta({ price: pr }); toast('가격을 저장했어요. 모든 화면에 바로 반영돼요.'); } catch (err) { toast('저장 실패: ' + err.message); }
@@ -291,7 +324,14 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.s2 !== undefined) { view.sub = t.dataset.s2 ? [t.dataset.s2] : []; render(); }
   if (t.dataset.b) { view.book = t.dataset.b; if (location.hash === '#book') render(); }
-  if (t.dataset.wish) { e.preventDefault(); const id = t.dataset.wish; wish = wish.includes(id) ? wish.filter(x => x !== id) : [...wish, id]; save('bz_wish', wish); render(); }
+  if (t.dataset.wish) {
+    e.preventDefault(); const id = t.dataset.wish, had = wish.includes(id);
+    wish = had ? wish.filter(x => x !== id) : [...wish, id]; save('bz_wish', wish); render();
+    db.changeWish(id, had ? -1 : 1).catch(err => {
+      if (had) return; // 내리기 실패는 조용히 넘어감(숫자가 이미 0일 수 있음)
+      wish = wish.filter(x => x !== id); save('bz_wish', wish); render(); toast('찜을 못 했어요: ' + (err.code || err.message));
+    });
+  }
   if (t.dataset.sort) { view.sort = t.dataset.sort; render(); }
   if (t.id === 'reset') { view = { ...view, q: '', cat: [], sub: [], cond: [], status: ['left', 'hold'] }; render(); }
   if (t.id === 'fltBtn') $('#flt').classList.toggle('open');
@@ -336,6 +376,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.amemo !== undefined) { try { await db.updateRequest(t.dataset.amemo, { adminMemo: t.value.slice(0, 200) }); toast('메모를 저장했어요.'); } catch (err) { toast('저장 실패: ' + err.message); } }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'q_text') { const c = $('#q_cnt'); if (c) c.textContent = e.target.value.length + '/300'; }
   const t = e.target;
   if (t.id === 'q2') { view.q = t.value; clearTimeout(window._t); window._t = setTimeout(() => { render(); const i = $('#q2'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
   if (t.id === 'a_phone') { const d = t.value.replace(/\D/g, '').slice(0, 11); t.value = d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`; }
@@ -343,7 +384,22 @@ document.addEventListener('input', e => {
 $('#schForm').addEventListener('submit', e => { e.preventDefault(); view = { ...view, q: $('#q').value, cat: [], sub: [], cond: [] }; if (location.hash === '#list') render(); else location.hash = 'list'; });
 
 /* ---------- 신청 보내기 ---------- */
+let lastQna = load('bz_lastqna', 0);
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'qnaForm') {
+    e.preventDefault();
+    const msg = $('#qMsg'), btn = $('#qBtn'), bid = e.target.dataset.book;
+    const name = $('#q_name').value.trim().slice(0, 10), text = $('#q_text').value.trim();
+    const fail = m => { msg.textContent = m; };
+    if (text.length < 2) return fail('문의 내용을 2글자 이상 적어 주세요.');
+    if (/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/.test(text)) return fail('전화번호는 적지 마세요. 문의는 모두에게 보여요.');
+    const wait = 30 - Math.floor((Date.now() - lastQna) / 1000);
+    if (wait > 0) return fail(`잠시 뒤에 다시 남겨 주세요. (${wait}초)`);
+    btn.disabled = true; btn.textContent = '보내는 중…';
+    try { await db.addQna({ bookId: bid, name, text }); lastQna = Date.now(); save('bz_lastqna', lastQna); toast('문의를 남겼어요.'); render(); }
+    catch (err) { btn.disabled = false; btn.textContent = '문의 남기기'; fail('남기지 못했어요. 잠시 뒤 다시 시도해 주세요. (' + (err.code || err.message) + ')'); }
+    return;
+  }
   if (e.target.id !== 'applyForm') return;
   e.preventDefault(); syncRows();
   const msg = $('#applyMsg'), btn = $('#applyBtn');
@@ -444,6 +500,8 @@ window.addEventListener('hashchange', () => { if (location.hash === '#apply') ap
   $('#modeFoot').textContent = db.state.error || (live ? '' : '테스트 모드로 실행 중이에요. config.js에 Firebase 정보를 넣으면 모두가 같은 목록을 봐요.');
   db.watchBooks(list => { books = list; loaded = true; refresh(); }, err => { loaded = true; toast('책 목록을 못 불러왔어요: ' + err.code); refresh(); });
   db.watchMeta(m => { meta = m; refresh(); });
+  db.watchWish(o => { wcnt = o; refresh(); }, err => toast('찜 수를 못 불러왔어요: ' + err.code));
+  db.watchQna(l => { qna = l; refresh(); }, err => toast('문의를 못 불러왔어요: ' + err.code));
   db.watchResv(l => { resv = l; loadedResv = true; refresh(); }, err => { loadedResv = true; toast('예약 현황을 못 불러왔어요: ' + err.code); refresh(); });
   setInterval(() => { if (location.hash === '#resv') refresh(); }, 30000);
   db.onAuth(isAdm => {
