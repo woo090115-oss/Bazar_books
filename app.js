@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=10';
-import * as db from './backend.js?v=10';
+import CONFIG from './config.js?v=13';
+import * as db from './backend.js?v=13';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,7 +35,11 @@ const wn = b => wcnt[b.id] || 0;
 const heart = b => { const on = wish.includes(b.id); return `<i class="hrt ${on ? 'on' : ''}" title="찜 ${wn(b)}개">${on ? '♥' : '♡'} ${wn(b)}</i>`; };
 const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div>${heart(b)}</div>`;
 const condPrice = c => { const p = (meta.price && meta.price[c]) || CONFIG.price[c]; return p && p !== '미정' ? p : ''; };
-const price = b => { const p = (b.price || '').trim() || condPrice(b.cond); return p ? esc(p) : '가격 미정'; };
+const price = b => {
+  const p = (b.price || '').trim() || condPrice(b.cond), txt = p ? esc(p) : '가격 미정';
+  if (!meta.hidePrice) return txt;
+  return admin ? `${txt} <small class="hidn">학생에겐 숨김</small>` : '가격 비공개';
+};
 const stBadge = b => `<span class="st ${esc(b.status)}">${ST[b.status] || ''}</span>`;
 const admCtl = b => `<div class="adm"><select data-st="${esc(b.id)}" aria-label="나눔 상태">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v}</option>`).join('')}</select><button data-edit="${esc(b.id)}">수정</button><button data-del="${esc(b.id)}">삭제</button></div>`;
 const opt = (arr, cur) => arr.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
@@ -43,13 +47,19 @@ const opt = (arr, cur) => arr.map(v => `<option ${v === cur ? 'selected' : ''}>$
 $('#catNav').innerHTML = `<a href="#home" data-nav="home">홈</a><a href="#apply">나눔 신청</a><a href="#resv">입장 예약</a><a href="#list" data-c="">전체 책</a>` + CONFIG.cats.map(c => `<a href="#list" data-c="${esc(c)}">${esc(c)}${SUBS[c] ? ' ▾' : ''}</a>`).join('') + `<a href="#guide">나눔 안내</a>`;
 
 /* ---------- 홈 ---------- */
+// 오른쪽 인기 책 목록: 찜 수가 많은 순(같으면 최근 등록 순). 나눔 완료 책은 뺌
+function popRail() {
+  const top = books.filter(b => b.status !== 'done' && wn(b) > 0).sort((a, b) => wn(b) - wn(a) || (b.created || 0) - (a.created || 0)).slice(0, 10);
+  return `<aside class="rail" aria-label="인기 책"><h3>인기 책 TOP ${top.length || 10} <span>찜 많은 순</span></h3>
+  ${top.length ? `<ol>${top.map((b, i) => `<li><a href="#book" data-b="${esc(b.id)}"><span class="rk ${i < 3 ? 'top' : ''}">${i + 1}</span><span class="rt"><b>${esc(b.title)}</b><small>${catLabel(b)}${b.status === 'hold' ? ' · 예약됨' : ''}</small></span><span class="rh ${wish.includes(b.id) ? 'on' : ''}">${wish.includes(b.id) ? '♥' : '♡'} ${wn(b)}</span></a></li>`).join('')}</ol>` : '<p class="small" style="margin:6px 0 0">아직 찜한 책이 없어요. 마음에 드는 책을 찜해 보세요.</p>'}</aside>`;
+}
 function home() {
   const left = sumQ(books.filter(b => b.status === 'left'));
   const recent = books.slice(0, 10);
   const n = c => books.filter(b => b.cat === c).length, m = Math.max(1, ...CONFIG.cats.map(n));
   return `<div class="home"><nav class="side"><h4>분류별 보기</h4>${CONFIG.cats.map(c => `<a href="#list" data-c="${esc(c)}">${esc(c)} <span class="small">${n(c)}</span></a>` + (SUBS[c] || []).map(sb => `<a href="#list" data-c="${esc(c)}" data-s="${esc(sb)}" style="padding-left:30px;font-size:14px;color:var(--mute)">└ ${esc(sb)} <span class="small">${books.filter(b => b.cat === c && b.sub === sb).length}</span></a>`).join('')).join('')}</nav>
-  <div><section class="hero"><div class="tx"><span style="font-weight:700;color:#bcd0ff">3학년 선배들이 물려준 책</span><h1>읽던 책이<br>다음 사람에게로</h1><p>바자르에 모인 중고 책을 찾아보고, 다 본 책은 나눔 신청해 주세요. 신청하면 협동조합이 연락드리고 가지러 가요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn p" href="#list" data-c="" style="display:flex;align-items:center;border-color:#fff">책 둘러보기</a><a class="btn" href="#resv" style="display:flex;align-items:center;background:#fff;color:#1f3f8f;border-color:#fff">입장 예약</a><a class="btn" href="#apply" style="display:flex;align-items:center;background:transparent;color:#fff;border-color:#ffffff88">내 책 나눔 신청</a></div></div>
-  <svg viewBox="0 0 400 300" aria-hidden="true"><rect x="0" y="240" width="400" height="60" fill="#1f3f8f"/>${[['#f6c945', 70, 210], ['#ff7a59', 150, 240], ['#ffffff', 230, 200], ['#13c2b5', 300, 230]].map(([c, x, w]) => `<g transform="translate(${x - 35} ${240 - w})"><rect width="58" height="${w}" rx="4" fill="${c}"/><rect x="8" y="18" width="42" height="6" fill="#00000022"/><rect x="8" y="${w - 30}" width="42" height="6" fill="#00000022"/></g>`).join('')}<g transform="translate(300 60) rotate(14)"><rect width="70" height="18" rx="3" fill="#f6c945"/><rect y="20" width="70" height="18" rx="3" fill="#fff"/></g></svg></section>
+  <div><section class="hero"><div class="tx"><span style="font-weight:700;color:#cbd5e1">3학년 선배들이 물려준 책</span><h1>읽던 책이<br>다음 사람에게로</h1><p>바자르에 모인 중고 책을 찾아보고, 다 본 책은 나눔 신청해 주세요. 신청하면 협동조합이 연락드리고 가지러 가요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn p" href="#list" data-c="" style="display:flex;align-items:center;border-color:#fff">책 둘러보기</a><a class="btn" href="#resv" style="display:flex;align-items:center;background:#fff;color:#29333E;border-color:#fff">입장 예약</a><a class="btn" href="#apply" style="display:flex;align-items:center;background:transparent;color:#fff;border-color:#ffffff88">내 책 나눔 신청</a></div></div>
+  <svg viewBox="0 0 400 300" aria-hidden="true"><rect x="0" y="240" width="400" height="60" fill="#1d252d"/>${[['#f6c945', 70, 210], ['#ff7a59', 150, 240], ['#ffffff', 230, 200], ['#13c2b5', 300, 230]].map(([c, x, w]) => `<g transform="translate(${x - 35} ${240 - w})"><rect width="58" height="${w}" rx="4" fill="${c}"/><rect x="8" y="18" width="42" height="6" fill="#00000022"/><rect x="8" y="${w - 30}" width="42" height="6" fill="#00000022"/></g>`).join('')}<g transform="translate(300 60) rotate(14)"><rect width="70" height="18" rx="3" fill="#f6c945"/><rect y="20" width="70" height="18" rx="3" fill="#fff"/></g></svg></section>
   <div class="info"><div><span class="small">나눔 날짜</span><b>${esc(CONFIG.date)}</b></div><div><span class="small">시간</span><b>${esc(CONFIG.time)}</b></div><div><span class="small">장소</span><b>${esc(CONFIG.place)}</b></div><div><span class="small">지금 나눔 가능</span><b style="color:var(--blue)">${left}권</b></div></div>
   <section class="sec"><h2>새로 들어온 책 <a href="#list" data-c="">전체 보기 ›</a></h2>${books.some(b => b.sample) ? '<p class="small" style="margin:-8px 0 12px">지금 보이는 책은 화면 확인용 예시예요.</p>' : ''}${recent.length ? `<div class="grid">${recent.map(b => `<a class="card" href="#book" data-b="${esc(b.id)}">${cover(b)}<b>${esc(b.title)}</b><span class="small">${b.subj ? esc(b.subj) : '&nbsp;'}</span><br>${stBadge(b)}</a>`).join('')}</div>` : '<div class="empty">아직 등록된 책이 없어요. 책이 모이면 여기에 올라와요.</div>'}</section>
   <section class="sec"><h2>분류별 책 수</h2>${CONFIG.cats.map(c => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px;margin:6px 0"><span>${esc(c)}</span><span style="height:12px;background:var(--soft);border-radius:6px"><span style="display:block;height:100%;width:${n(c) / m * 100}%;background:var(--blue);border-radius:6px"></span></span><b>${n(c)}</b></div>`).join('')}</section></div></div>`;
@@ -259,7 +269,7 @@ function resvView() {
 }
 
 function priceAdmin() {
-  return `<div class="card2" style="margin-top:0"><h3>책 상태별 가격</h3><p class="small" style="margin:-6px 0 12px">여기서 정한 가격이 모든 책에 적용돼요. 비워 두면 '가격 미정'. 예: 500원, 1,000원, 무료</p>
+  return `<div class="card2" style="margin-top:0"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)"><button class="btn ${meta.hidePrice ? 'p' : ''}" data-hp="1">${meta.hidePrice ? '가격 다시 보이게 하기' : '가격 한 번에 숨기기'}</button><b>${meta.hidePrice ? '지금 학생에게 가격이 숨겨져 있어요' : '지금 가격이 모두에게 보여요'}</b></div>${meta.hidePrice ? '<p class="small" style="margin:-4px 0 12px">학생 화면의 모든 책 가격과 나눔 안내의 가격표가 \'가격 비공개\'로 바뀌어요. 정해 둔 가격은 그대로 저장돼 있고, 관리자 화면에는 그대로 보여요.</p>' : ''}<h3>책 상태별 가격</h3><p class="small" style="margin:-6px 0 12px">여기서 정한 가격이 모든 책에 적용돼요. 비워 두면 '가격 미정'. 예: 500원, 1,000원, 무료</p>
   <div class="fm" style="max-width:420px">${CONFIG.conds.map((c, i) => `<label>${esc(c)}<input data-pc="${esc(c)}" maxlength="20" value="${esc((meta.price && meta.price[c]) || '')}" placeholder="${esc(CONFIG.price[c] && CONFIG.price[c] !== '미정' ? CONFIG.price[c] : '가격 미정')}"></label>`).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="priceSave">가격 저장</button><button class="btn" id="priceFree">전부 무료로</button></div></div>
   <p class="small" style="margin:14px 0 0">책 한 권만 다른 가격으로 하고 싶으면, 그 책의 '수정'에서 '이 책 가격'을 적으면 그게 우선이에요.</p></div>`;
@@ -286,8 +296,8 @@ function guide() {
   const steps = [['책 찾기', '검색창이나 분류 메뉴로 필요한 책을 찾아요.'], ['찜해 두기', '마음에 드는 책을 찜하면 이 폰에서 다시 볼 수 있어요.'], ['바자르 방문', `${CONFIG.date} · ${CONFIG.place}에서 책을 직접 확인해요.`], ['내 책 나누기', '"책 나눔 신청"에 전화번호와 책 상태를 적으면 협동조합이 연락하고 가지러 가요.']];
   return `<h1 style="font-size:clamp(28px,4vw,40px);margin:0 0 6px">나눔 안내</h1><p class="small" style="margin:0 0 20px">바자르(BAZAR)는 협동조합이 학생 중고 물품을 모아 다시 나누는 사업이에요.</p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">${steps.map((s, i) => `<div style="border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:6px;padding:16px"><b style="color:var(--blue)">${i + 1}단계</b><h3 style="margin:4px 0">${s[0]}</h3><p style="margin:0;font-size:15px">${esc(s[1])}</p></div>`).join('')}</div>
-  <h2 style="margin-top:32px">책 상태별 가격</h2><table style="border-collapse:collapse;width:100%;max-width:520px">${CONFIG.conds.map(c => `<tr><td style="padding:10px;border-bottom:1px solid var(--line)">${esc(c)}</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:700">${esc(condPrice(c) || '미정')}</td></tr>`).join('')}</table>
-  <p class="small">책마다 가격이 따로 정해진 경우 책 상세 화면의 가격이 우선이에요.</p>`;
+  <h2 style="margin-top:32px">책 상태별 가격</h2>${meta.hidePrice && !admin ? '<p class="small" style="margin:0">가격은 아직 공개하지 않았어요. 현장에서 안내해요.</p><div hidden>' : '<div>'}<table style="border-collapse:collapse;width:100%;max-width:520px">${CONFIG.conds.map(c => `<tr><td style="padding:10px;border-bottom:1px solid var(--line)">${esc(c)}</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:700">${esc(condPrice(c) || '미정')}</td></tr>`).join('')}</table>
+  <p class="small">책마다 가격이 따로 정해진 경우 책 상세 화면의 가격이 우선이에요.</p></div>`;
 }
 
 /* ---------- 그리기 ---------- */
@@ -296,13 +306,16 @@ function render() {
   const h = location.hash.slice(1) || 'home';
   document.querySelectorAll('#catNav a').forEach(a => a.classList.toggle('on',
     (h === 'home' && a.dataset.nav === 'home') || (h === 'list' && a.dataset.c !== undefined && (a.dataset.c === '' ? !view.cat.length && !view.sub.length : view.cat.length === 1 && view.cat[0] === a.dataset.c)) || ((h === 'guide' || h === 'apply' || h === 'resv') && a.getAttribute('href') === '#' + h)));
-  $('#app').innerHTML = (!loaded && ['home', 'list', 'book', 'wish'].includes(h)) || (!loadedResv && h === 'resv') ? '<p class="small">책 목록 불러오는 중…</p>'
+  const body = (!loaded && ['home', 'list', 'book', 'wish'].includes(h)) || (!loadedResv && h === 'resv') ? '<p class="small">책 목록 불러오는 중…</p>'
     : h === 'list' ? list() : h === 'wish' ? list('찜한 책') : h === 'book' ? detail() : h === 'guide' ? guide()
     : h === 'apply' ? apply() : h === 'resv' ? resvView() : h === 'mine' ? mineView() : h === 'admin' ? adminView() : home();
+  const rail = loaded && ['home', 'list', 'wish', 'book', ''].includes(h) ? popRail() : '';
+  $('#app').innerHTML = rail ? `<div class="withrail"><div class="mainc">${body}</div>${rail}</div>` : body;
   $('#wishN').textContent = wish.length;
   document.querySelectorAll('a[href="#resv"]').forEach(a => { a.textContent = meta.off ? '입장 안내' : '입장 예약'; });
   document.body.classList.toggle('admin', admin);
   $('#adminBtn').textContent = admin ? '관리자 나가기' : '관리자';
+  const hp = $('#hpBtn'); if (hp) hp.textContent = meta.hidePrice ? '가격 다시 보이게' : '가격 숨기기';
   const nn = requests.filter(r => r.status === 'new').length;
   $('#newN').textContent = nn ? `(새 ${nn})` : '';
 }
@@ -317,7 +330,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
@@ -329,6 +342,10 @@ document.addEventListener('click', async e => {
   if (t.dataset.qdel) {
     if (!confirm('이 문의를 지울까요?')) return;
     try { await db.deleteQna(t.dataset.qdel); toast('문의를 지웠어요.'); } catch (err) { toast('지우지 못했어요: ' + (err.code || err.message)); }
+  }
+  if (t.dataset.hp) {
+    const hide = !meta.hidePrice;
+    try { await db.setMeta({ hidePrice: hide }); toast(hide ? '가격을 숨겼어요. 학생 화면에 \'가격 비공개\'로 떠요.' : '가격을 다시 보이게 했어요.'); } catch (err) { toast('바꾸지 못했어요: ' + (err.code || err.message)); }
   }
   if (t.id === 'priceSave' || t.id === 'priceFree') {
     const pr = {}; document.querySelectorAll('[data-pc]').forEach(i => { pr[i.dataset.pc] = t.id === 'priceFree' ? '무료' : i.value.trim().slice(0, 20); });
