@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=16';
-import * as db from './backend.js?v=16';
+import CONFIG from './config.js?v=17';
+import * as db from './backend.js?v=17';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,8 +35,17 @@ const wn = b => wcnt[b.id] || 0;
 const heart = b => { const on = wish.includes(b.id); return `<i class="hrt ${on ? 'on' : ''}" title="찜 ${wn(b)}개">${on ? '♥' : '♡'} ${wn(b)}</i>`; };
 const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div>${heart(b)}</div>`;
 const condPrice = c => { const p = (meta.price && meta.price[c]) || CONFIG.price[c]; return p && p !== '미정' ? p : ''; };
+/* 일괄 할인: '500원', '1,000원'처럼 숫자+원인 가격만 깎고, '무료'·'가격 미정' 같은 글자는 그대로 둠. 10원 단위로 반올림 */
+const discPct = () => { const d = Number(meta.disc); return d >= 1 && d <= 99 ? Math.round(d) : 0; };
+const discTxt = p => {
+  const d = discPct(), m = String(p).match(/(\d[\d,]*)\s*원/);
+  if (!d || !m) return esc(p);
+  const n = parseInt(m[1].replace(/,/g, ''), 10); if (!n) return esc(p);
+  const now = Math.round(n * (100 - d) / 100 / 10) * 10;
+  return `<s class="was">${esc(p)}</s> ${now.toLocaleString('ko-KR')}원 <small class="dcb">${d}% 할인</small>`;
+};
 const price = b => {
-  const p = (b.price || '').trim() || condPrice(b.cond), txt = p ? esc(p) : '가격 미정';
+  const p = (b.price || '').trim() || condPrice(b.cond), txt = p ? discTxt(p) : '가격 미정';
   if (!meta.hidePrice) return txt;
   return admin ? `${txt} <small class="hidn">학생에겐 숨김</small>` : '가격 비공개';
 };
@@ -295,7 +304,7 @@ function resvView() {
 }
 
 function priceAdmin() {
-  return `<div class="card2" style="margin-top:0"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)"><button class="btn ${meta.hidePrice ? 'p' : ''}" data-hp="1">${meta.hidePrice ? '가격 다시 보이게 하기' : '가격 한 번에 숨기기'}</button><b>${meta.hidePrice ? '지금 학생에게 가격이 숨겨져 있어요' : '지금 가격이 모두에게 보여요'}</b></div>${meta.hidePrice ? '<p class="small" style="margin:-4px 0 12px">학생 화면의 모든 책 가격과 나눔 안내의 가격표가 \'가격 비공개\'로 바뀌어요. 정해 둔 가격은 그대로 저장돼 있고, 관리자 화면에는 그대로 보여요.</p>' : ''}<h3>책 상태별 가격</h3><p class="small" style="margin:-6px 0 12px">여기서 정한 가격이 모든 책에 적용돼요. 비워 두면 '가격 미정'. 예: 500원, 1,000원, 무료</p>
+  return `<div class="card2" style="margin-top:0"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)"><button class="btn ${meta.hidePrice ? 'p' : ''}" data-hp="1">${meta.hidePrice ? '가격 다시 보이게 하기' : '가격 한 번에 숨기기'}</button><b>${meta.hidePrice ? '지금 학생에게 가격이 숨겨져 있어요' : '지금 가격이 모두에게 보여요'}</b></div>${meta.hidePrice ? '<p class="small" style="margin:-4px 0 12px">학생 화면의 모든 책 가격과 나눔 안내의 가격표가 \'가격 비공개\'로 바뀌어요. 정해 둔 가격은 그대로 저장돼 있고, 관리자 화면에는 그대로 보여요.</p>' : ''}<h3>일괄 할인</h3><p class="small" style="margin:-6px 0 10px">모든 책 가격을 같은 비율로 깎아서 보여 줘요. '500원'처럼 숫자+원으로 적힌 가격만 깎고, '무료'나 '가격 미정'은 그대로예요. 계산 결과는 10원 단위로 반올림해요. 원래 가격은 지워지지 않아서 해제하면 바로 돌아와요.</p><div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)"><input id="discIn" type="number" inputmode="numeric" min="1" max="99" step="1" value="${discPct() || ''}" placeholder="예: 20" style="width:90px"><b>% 할인</b><button class="btn p" id="discSave">적용</button><button class="btn" id="discOff">할인 해제</button><span class="small">${discPct() ? `지금 ${discPct()}% 할인 중` : '지금 할인 없음'}</span></div><h3>책 상태별 가격</h3><p class="small" style="margin:-6px 0 12px">여기서 정한 가격이 모든 책에 적용돼요. 비워 두면 '가격 미정'. 예: 500원, 1,000원, 무료</p>
   <div class="fm" style="max-width:420px">${CONFIG.conds.map((c, i) => `<label>${esc(c)}<input data-pc="${esc(c)}" maxlength="20" value="${esc((meta.price && meta.price[c]) || '')}" placeholder="${esc(CONFIG.price[c] && CONFIG.price[c] !== '미정' ? CONFIG.price[c] : '가격 미정')}"></label>`).join('')}
   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="priceSave">가격 저장</button><button class="btn" id="priceFree">전부 무료로</button></div></div>
   <p class="small" style="margin:14px 0 0">책 한 권만 다른 가격으로 하고 싶으면, 그 책의 '수정'에서 '이 책 가격'을 적으면 그게 우선이에요.</p></div>`;
@@ -322,7 +331,7 @@ function guide() {
   const steps = [['책 찾기', '검색창이나 분류 메뉴로 필요한 책을 찾아요.'], ['찜해 두기', '마음에 드는 책을 찜하면 이 폰에서 다시 볼 수 있어요.'], ['바자르 방문', `${CONFIG.date} · ${CONFIG.place}에서 책을 직접 확인해요.`], ['내 책 나누기', '"책 나눔 신청"에 전화번호와 책 상태를 적으면 협동조합이 연락하고 가지러 가요.']];
   return `<h1 style="font-size:clamp(28px,4vw,40px);margin:0 0 6px">나눔 안내</h1><p class="small" style="margin:0 0 20px">바자르(BAZAR)는 협동조합이 학생 중고 물품을 모아 다시 나누는 사업이에요.</p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">${steps.map((s, i) => `<div style="border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:6px;padding:16px"><b style="color:var(--blue)">${i + 1}단계</b><h3 style="margin:4px 0">${s[0]}</h3><p style="margin:0;font-size:15px">${esc(s[1])}</p></div>`).join('')}</div>
-  <h2 style="margin-top:32px">책 상태별 가격</h2>${meta.hidePrice && !admin ? '<p class="small" style="margin:0">가격은 아직 공개하지 않았어요. 현장에서 안내해요.</p><div hidden>' : '<div>'}<table style="border-collapse:collapse;width:100%;max-width:520px">${CONFIG.conds.map(c => `<tr><td style="padding:10px;border-bottom:1px solid var(--line)">${esc(c)}</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:700">${esc(condPrice(c) || '미정')}</td></tr>`).join('')}</table>
+  <h2 style="margin-top:32px">책 상태별 가격</h2>${meta.hidePrice && !admin ? '<p class="small" style="margin:0">가격은 아직 공개하지 않았어요. 현장에서 안내해요.</p><div hidden>' : '<div>'}<table style="border-collapse:collapse;width:100%;max-width:520px">${CONFIG.conds.map(c => `<tr><td style="padding:10px;border-bottom:1px solid var(--line)">${esc(c)}</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:700">${condPrice(c) ? discTxt(condPrice(c)) : '미정'}</td></tr>`).join('')}</table>
   <p class="small">책마다 가격이 따로 정해진 경우 책 상세 화면의 가격이 우선이에요.</p></div>`;
 }
 
@@ -357,7 +366,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('#cancelMy,[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('#cancelMy,[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#discSave,#discOff,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
@@ -397,6 +406,11 @@ document.addEventListener('click', async e => {
   if (t.dataset.hp) {
     const hide = !meta.hidePrice;
     try { await db.setMeta({ hidePrice: hide }); toast(hide ? '가격을 숨겼어요. 학생 화면에 \'가격 비공개\'로 떠요.' : '가격을 다시 보이게 했어요.'); } catch (err) { toast('바꾸지 못했어요: ' + (err.code || err.message)); }
+  }
+  if (t.id === 'discSave' || t.id === 'discOff') {
+    const v = t.id === 'discOff' ? 0 : Math.round(Number($('#discIn').value));
+    if (t.id === 'discSave' && !(v >= 1 && v <= 99)) { toast('할인율은 1~99 사이 숫자로 적어 주세요.'); return; }
+    try { await db.setMeta({ disc: v }); toast(v ? v + '% 할인을 적용했어요. 모든 화면에 바로 반영돼요.' : '할인을 해제했어요.'); } catch (err) { toast('저장하지 못했어요: ' + (err.code || err.message)); }
   }
   if (t.id === 'priceSave' || t.id === 'priceFree') {
     const pr = {}; document.querySelectorAll('[data-pc]').forEach(i => { pr[i.dataset.pc] = t.id === 'priceFree' ? '무료' : i.value.trim().slice(0, 20); });

@@ -219,3 +219,7 @@ dialog h3{margin:0 0 14px}
 .nrow a{font-weight:600;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
 .nrow span:not(.npill){overflow-wrap:anywhere}
 .npill{flex:none;background:var(--blue);color:var(--onblue);font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px}
+
+.was{opacity:.55;font-weight:400}
+.dcb{display:inline-block;padding:1px 6px;border-radius:4px;background:var(--blue);color:var(--onblue);font-weight:700;font-size:.75em;vertical-align:middle}
+#discIn{border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--bg)}
