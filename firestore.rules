@@ -47,7 +47,13 @@ service cloud.firestore {
     }
 
     // ---------- 바자르 입장 예약 ----------
-    function meta() { return get(/databases/$(database)/documents/bz_meta/main).data; }
+    // 예약 설정 문서(bz_meta/main)가 아직 없어도 동작하게 기본값을 둠 (정원 기본값은 config.js defaultCap과 같아야 해요)
+    function mpath() { return /databases/$(database)/documents/bz_meta/main; }
+    function mOff() { return exists(mpath()) && get(mpath()).data.get('off', false) == true; }
+    function mCap() { return exists(mpath()) ? get(mpath()).data.get('cap', 10) : 10; }
+    // 세션별 상태: 'auto'(기본, 시작 5분 전 자동) / 'open'(관리자가 열음) / 'closed'(관리자가 닫음)
+    // ※ 자동 오픈 시각과 시작 후 마감은 화면(app.js)에서만 지켜져요. 서버는 '닫음'과 '기능 끄기', 정원만 막아요.
+    function mMode(sid) { return exists(mpath()) ? get(mpath()).data.get('sess', {}).get(sid, 'auto') : 'auto'; }
     function resvAfter(id) { return getAfter(/databases/$(database)/documents/bz_resv/$(id)); }
     function slotAfter(sid) { return getAfter(/databases/$(database)/documents/bz_slots/$(sid)); }
 
@@ -61,9 +67,9 @@ service cloud.firestore {
     // 늘릴 때는 같은 세션의 예약 문서(last)가 함께 만들어져야 함.
     function slotOk(sid) {
       return request.resource.data.keys().hasOnly(['n', 'last'])
-        && meta().open == true
-        && meta().get('off', false) == false
-        && request.resource.data.n <= meta().cap
+        && !mOff()
+        && mMode(sid) != 'closed'
+        && request.resource.data.n <= mCap()
         && resvAfter(request.resource.data.last).data.session == sid;
     }
     match /bz_slots/{sid} {
@@ -86,6 +92,13 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // 신청한 책 한 권의 필수 항목: 책 이름, 설명(10자 이상), 사진
+    function bookOk(b) {
+      return b.title is string && b.title.size() >= 2 && b.title.size() <= 60
+        && b.desc is string && b.desc.size() >= 10 && b.desc.size() <= 300
+        && b.img is string && b.img.size() > 1000 && b.img.size() <= 200000;
+    }
+
     // 나눔 신청: 누구나 보내기만 가능, 보기·수정·삭제는 관리자만
     match /bz_requests/{id} {
       allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'grade', 'books', 'memo', 'agree', 'status', 'created'])
@@ -96,7 +109,12 @@ service cloud.firestore {
         && str(request.resource.data.memo, 0, 200)
         && request.resource.data.books is list
         && request.resource.data.books.size() >= 1
-        && request.resource.data.books.size() <= 20
+        && request.resource.data.books.size() <= 5
+        && bookOk(request.resource.data.books[0])
+        && (request.resource.data.books.size() < 2 || bookOk(request.resource.data.books[1]))
+        && (request.resource.data.books.size() < 3 || bookOk(request.resource.data.books[2]))
+        && (request.resource.data.books.size() < 4 || bookOk(request.resource.data.books[3]))
+        && (request.resource.data.books.size() < 5 || bookOk(request.resource.data.books[4]))
         && request.resource.data.agree == true
         && request.resource.data.status == 'new'
         && request.resource.data.created == request.time;

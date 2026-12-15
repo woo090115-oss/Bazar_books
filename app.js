@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=9';
-import * as db from './backend.js?v=9';
+import CONFIG from './config.js?v=10';
+import * as db from './backend.js?v=10';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +23,9 @@ const SUBS = CONFIG.subs || {};
 const catLabel = b => esc(b.cat) + (b.sub ? ' › ' + esc(b.sub) : '');
 let reqFilter = 'new', applied = false;
 const firstCat = () => { const c = CONFIG.cats[0]; return { cat: c, sub: (SUBS[c] || [''])[0] }; };
-const blankRow = () => ({ title: '', ...firstCat(), cond: CONFIG.conds[0], note: '없음', qty: 1 });
+const blankRow = () => ({ title: '', ...firstCat(), cond: CONFIG.conds[0], note: '없음', qty: 1, desc: '', how: '', img: '' });
+const INP = 'border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--bg);color:var(--ink);width:100%;box-sizing:border-box;font:inherit';
+const MAX_ROWS = 5; // 책마다 사진이 붙어서 한 번에 5종까지 (Firestore 문서 1MB 한도)
 let rows = [blankRow()];
 
 $('#logoName').textContent = $('#footName').textContent = CONFIG.name;
@@ -124,22 +126,43 @@ function qnaAdmin() {
 /* ---------- 나눔 신청 ---------- */
 function rowsHTML() {
   return rows.map((r, i) => `<div class="brow" data-row="${i}">
-  <label style="display:grid;gap:4px;font-size:14px;font-weight:600">책 이름<input class="r_title" value="${esc(r.title)}" maxlength="60" placeholder="예: 수학 개념서, 소설 제목" style="border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--bg)"></label>
+  <label style="display:grid;gap:4px;font-size:14px;font-weight:600">책 이름<input class="r_title" value="${esc(r.title)}" maxlength="60" placeholder="표지에 적힌 이름 그대로 (예: 수학의 정석 수학(상))" style="border:1px solid var(--line);border-radius:4px;padding:9px 10px;background:var(--bg)"></label>
   <label style="display:grid;gap:4px;font-size:14px;font-weight:600">분류<select class="r_cat" style="border:1px solid var(--line);border-radius:4px;padding:9px 6px;background:var(--bg)">${catOpts(r.cat, r.sub)}</select></label>
   <label style="display:grid;gap:4px;font-size:14px;font-weight:600">책 상태<select class="r_cond" style="border:1px solid var(--line);border-radius:4px;padding:9px 6px;background:var(--bg)">${opt(CONFIG.conds, r.cond)}</select></label>
   <label style="display:grid;gap:4px;font-size:14px;font-weight:600">필기<select class="r_note" style="border:1px solid var(--line);border-radius:4px;padding:9px 6px;background:var(--bg)">${opt(NOTES, r.note)}</select></label>
   <label style="display:grid;gap:4px;font-size:14px;font-weight:600">수량<input class="r_qty" type="number" inputmode="numeric" min="1" max="20" value="${qty(r)}" style="border:1px solid var(--line);border-radius:4px;padding:9px 8px;background:var(--bg);width:100%"></label>
-  <button type="button" class="x" data-rmrow="${i}" aria-label="이 책 빼기" ${rows.length === 1 ? 'disabled' : ''}>×</button></div>`).join('');
+  <button type="button" class="x" data-rmrow="${i}" aria-label="이 책 빼기" ${rows.length === 1 ? 'disabled' : ''}>×</button>
+  <label class="wide">책 설명 <b class="req-m">필수</b><textarea class="r_desc" rows="3" maxlength="300" placeholder="어떤 책인지, 상태가 어떤지 자세히 적어 주세요. (예: 2025년 개정판, 겉표지 모서리가 접혔어요, 낙서 없음)" style="${INP}">${esc(r.desc)}</textarea></label>
+  <label class="wide r_how_w" ${r.note === '없음' ? 'hidden' : ''}>얼마나 풀었는지·필기했는지 <b class="req-m">필기가 있으면 필수</b><input class="r_how" maxlength="80" value="${esc(r.how)}" placeholder="예: 1~3단원만 풀었고 나머지는 새 것 / 형광펜 밑줄 조금" style="${INP}"></label>
+  <div class="wide pic"><span>책 사진 <b class="req-m">필수</b></span><div class="picrow"><label class="btn picbtn">${r.img ? '사진 다시 고르기' : '사진 올리기'}<input type="file" class="r_img" accept="image/*" hidden></label><span class="small">표지가 보이게 찍어 주세요. 필기가 있으면 필기한 쪽도 같이 보이면 좋아요.</span></div>${r.img ? `<img class="r_prev" src="${esc(r.img)}" alt="올린 책 사진">` : ''}</div></div>`).join('');
 }
 function catOpts(cat, sub) {
   return CONFIG.cats.map(c => SUBS[c] ? `<optgroup label="${esc(c)}">${SUBS[c].map(s => `<option value="${esc(c + '|' + s)}" ${c === cat && s === sub ? 'selected' : ''}>${esc(c)} › ${esc(s)}</option>`).join('')}</optgroup>` : `<option value="${esc(c + '|')}" ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('');
 }
 function syncRows() {
-  rows = [...document.querySelectorAll('.brow')].map(el => ({ title: el.querySelector('.r_title').value.trim(), cat: el.querySelector('.r_cat').value.split('|')[0], sub: el.querySelector('.r_cat').value.split('|')[1] || '', cond: el.querySelector('.r_cond').value, note: el.querySelector('.r_note').value, qty: Math.max(1, Math.min(20, parseInt(el.querySelector('.r_qty').value, 10) || 1)) }));
+  rows = [...document.querySelectorAll('.brow')].map((el, i) => ({ title: el.querySelector('.r_title').value.trim(), cat: el.querySelector('.r_cat').value.split('|')[0], sub: el.querySelector('.r_cat').value.split('|')[1] || '', cond: el.querySelector('.r_cond').value, note: el.querySelector('.r_note').value, qty: Math.max(1, Math.min(20, parseInt(el.querySelector('.r_qty').value, 10) || 1)),
+    desc: el.querySelector('.r_desc').value.trim(), how: el.querySelector('.r_note').value === '없음' ? '' : el.querySelector('.r_how').value.trim(), img: (rows[i] && rows[i].img) || '' }));
 }
+// 책 사진: 너무 크면 문서가 안 들어가서 작게 줄임 (한 장 약 100KB 이하)
+const shrinkPhoto = f => new Promise(res => {
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    let out = '';
+    for (const max of [720, 600, 480]) {
+      const s = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      for (const q of [0.7, 0.55, 0.4]) { out = c.toDataURL('image/jpeg', q); if (out.length <= 140000) { URL.revokeObjectURL(url); return res(out); } }
+    }
+    URL.revokeObjectURL(url); res(out.length <= 190000 ? out : '');
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); res(''); }; img.src = url;
+});
+const GENERIC = ['문제집', '참고서', '교과서', '책', '소설', '개념서', '국어', '수학', '영어', '통합과학', '통합사회', '한국사', '일반도서', '일반책', '교재', '시집', '만화책'];
 function apply() {
   if (applied) return `<div class="page"><div class="ok"><b>나눔 신청이 접수됐어요</b><p>협동조합에서 적어 주신 번호로 연락드리고 책을 가지러 갈게요. 고마워요!</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn p" href="#mine" style="display:flex;align-items:center">내 신청 보기</a><button class="btn" id="again">다른 책도 신청하기</button></div></div></div>`;
   return `<div class="page"><h1>책 나눔 신청</h1><p class="small" style="margin:0">다 본 책을 적어 주시면 협동조합이 연락드리고 직접 가지러 가요.</p>
+  <div class="box" style="margin:12px 0 0"><b>신청하려면 책마다 아래가 꼭 필요해요. 빠지면 신청이 되지 않아요.</b><ol style="margin:6px 0 0;padding-left:20px"><li><b>정확한 책 이름</b> (표지에 적힌 이름 그대로)</li><li><b>책 설명</b> (어떤 책인지, 상태가 어떤지)</li><li>풀거나 필기한 책이면 <b>얼마나 풀었는지</b></li><li><b>책 사진</b> 1장</li></ol></div>
   <form id="applyForm" novalidate>
   <div class="card2"><h3>연락처</h3><div class="fm"><div class="two"><label>이름<input id="a_name" maxlength="20" autocomplete="name"></label><label>학년·반 (선택)<input id="a_grade" maxlength="20" placeholder="예: 2학년 3반"></label></div>
   <label>전화번호<input id="a_phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel"></label></div></div>
@@ -169,7 +192,7 @@ function adminView() {
   ${r.length ? r.map(q => `<div class="req ${esc(q.status)}"><div class="top"><b>${esc(q.name)}</b><span class="small">${esc(q.grade || '학년·반 없음')} · ${when(q.created)} 신청 · ${q.books?.length || 0}종 ${sumQ(q.books || [])}권</span></div>
   <div class="ctl" style="margin:8px 0"><a class="tel" href="tel:${esc(q.phone)}">${esc(q.phone)}</a><button data-copy="${esc(q.phone)}">번호 복사</button>
   <select data-rs="${esc(q.id)}" aria-label="신청 상태">${Object.entries(RS).map(([k, v]) => `<option value="${k}" ${k === q.status ? 'selected' : ''}>${v}</option>`).join('')}</select><button data-rdel="${esc(q.id)}">삭제</button></div>
-  <table><tr><th>책 이름</th><th>분류</th><th>상태</th><th>필기</th><th>수량</th><th></th></tr>${(q.books || []).map((b, i) => `<tr><td>${esc(b.title)}</td><td>${catLabel(b)}</td><td>${esc(b.cond)}</td><td>${esc(b.note)}</td><td>${qty(b)}권</td><td><button data-tobook="${esc(q.id)}" data-i="${i}">책으로 등록</button></td></tr>`).join('')}</table>
+  <table class="bt"><tr><th>사진</th><th>책</th><th>상태</th><th>수량</th><th></th></tr>${(q.books || []).map((b, i) => `<tr><td>${b.img && /^data:image\//.test(b.img) ? `<img class="thumb" src="${esc(b.img)}" alt="책 사진 (누르면 크게)">` : '<span class="small">사진 없음</span>'}</td><td><b>${esc(b.title)}</b> <span class="small">${catLabel(b)}</span>${b.desc ? `<p class="bd">${esc(b.desc)}</p>` : ''}${b.how ? `<p class="bd"><b>풀이·필기:</b> ${esc(b.how)}</p>` : ''}</td><td>${esc(b.cond)}<br><span class="small">필기 ${esc(b.note)}</span></td><td>${qty(b)}권</td><td><button data-tobook="${esc(q.id)}" data-i="${i}">책으로 등록</button></td></tr>`).join('')}</table>
   ${q.memo ? `<div class="box">신청자 메모: ${esc(q.memo)}</div>` : ''}
   <textarea data-amemo="${esc(q.id)}" rows="2" maxlength="200" placeholder="관리자 메모 (예: 12/16 점심에 수거 약속)">${esc(q.adminMemo || '')}</textarea></div>`).join('') : '<div class="empty">해당하는 신청이 없어요.</div>'}`;
 }
@@ -184,11 +207,25 @@ const toMin = t => { const [h, m] = t.split(':'); return +h * 60 + +m; };
 const isPast = s => { const t = sessStart(s); return t ? Date.now() >= t.getTime() : false; };
 const mask = n => { n = String(n || ''); return n.length <= 1 ? n : n.length === 2 ? n[0] + '*' : n[0] + '*'.repeat(n.length - 2) + n[n.length - 1]; };
 const cntOf = id => resv.filter(x => x.session === id).length;
+const AUTO_MIN = R.autoOpenMin ?? 5;
+const sessMode = s => (meta.sess && meta.sess[s.id]) || 'auto';
+const MODE_TXT = { auto: '자동', open: '열기', closed: '닫기' };
+// 'open' 예약 받는 중 / 'before' 아직 안 열림(자동) / 'closed' 관리자가 닫음·기능 꺼짐 / 'past' 세션 시작함
+const sessState = s => {
+  const st = sessStart(s), now = Date.now(), mode = sessMode(s);
+  if (meta.off || mode === 'closed') return st && now >= st.getTime() ? 'past' : 'closed';
+  if (st && now >= st.getTime()) return 'past';
+  if (mode === 'open') return 'open';
+  if (!st) return 'before';
+  return now >= st.getTime() - AUTO_MIN * 60000 ? 'open' : 'before';
+};
+const openAtTxt = s => { const st = sessStart(s); if (!st) return ''; const d = new Date(st.getTime() - AUTO_MIN * 60000); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const modeBtns = s => `<span class="smode" role="group" aria-label="예약 열기 설정">${['auto', 'open', 'closed'].map(m => `<button data-sm="${esc(s.id)}|${m}" class="${sessMode(s) === m ? 'on' : ''}">${MODE_TXT[m]}</button>`).join('')}</span>`;
 let myResv = load('bz_myresv', null), resvOk = load('bz_resv_ok', false), resvSid = null;
 
 function resvView() {
   const cap = meta.cap || R.defaultCap;
-  const adm = admin ? `<div class="admquick"><b>관리자</b><button class="btn ${meta.off ? 'p' : ''}" id="toggleOff">${meta.off ? '예약 기능 다시 켜기' : '예약 기능 끄기'}</button>${meta.off ? '' : `<button class="btn ${meta.open ? '' : 'p'}" id="toggleOpen">${meta.open ? '예약 닫기' : '예약 열기'}</button>`}<a class="btn" href="#admin" data-at="resv" style="display:flex;align-items:center">예약 명단 관리</a></div>` : '';
+  const adm = admin ? `<div class="admquick"><b>관리자</b><button class="btn ${meta.off ? 'p' : ''}" id="toggleOff">${meta.off ? '예약 기능 다시 켜기' : '예약 기능 끄기'}</button>${meta.off ? '' : `<span class="small" style="color:inherit">세션마다 아래 카드에서 자동·열기·닫기를 고를 수 있어요.</span>`}<a class="btn" href="#admin" data-at="resv" style="display:flex;align-items:center">예약 명단 관리</a></div>` : '';
   if (meta.off) return `${adm}<div class="rhead"><h1>바자르 입장 안내</h1></div>
   <div class="offbox"><b>예약 없이 입장 가능합니다</b><span>운영 시간 안에 편하게 들어와서 책을 둘러보세요.</span></div>
   <div class="card2"><h3>운영 시간</h3><p style="margin:0">${R.date ? esc(R.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1월 $2일')) + ' · ' : ''}${esc(SESS[0].a)}–12:10 · 장소 ${esc(CONFIG.place)}</p>
@@ -204,20 +241,20 @@ function resvView() {
   <ol><li><b>한 사람당 한 세션</b>만 예약할 수 있어요. 이름은 <b>실제 이름 그대로</b> 적어 주세요. 입구에서 이름으로 확인해요.</li>
   <li>책은 <b>한 사람당 ${esc(R.perPerson)}</b>까지 가져갈 수 있어요. 정확한 권수는 모인 책 분량에 따라 당일 정해서 입구에 안내해요.</li>
   <li>세션 하나는 <b>15분 둘러보기</b>예요. 세션 사이 5분 동안 책을 다시 채워 놓아요.</li>
-  <li>세션이 시작되면 그 세션 예약은 닫혀요. 늦으면 자리가 다음 사람에게 갈 수 있어요.</li>
+  <li>예약은 각 세션이 <b>시작하기 ${AUTO_MIN}분 전</b>에 열려요(협동조합이 미리 열어 둘 수도 있어요). 세션이 시작되면 그 세션 예약은 닫혀요. 늦으면 자리가 다음 사람에게 갈 수 있어요.</li>
   <li>${esc(R.freeText)} — 예약 못 한 사람도 남은 책을 볼 수 있어요.</li>
   <li>취소·변경은 협동조합에 직접 말해 주세요. 장난 이름은 관리자가 반려해요.</li></ol>
   <label class="agree" style="margin-top:10px"><input type="checkbox" id="resvOk" ${resvOk ? 'checked' : ''}><b>위 내용을 다 읽었어요</b></label></details>
   <p class="err" id="resvMsg"></p>
-  <div class="rstate">${meta.open ? '<span class="st left">예약 받는 중</span>' : '<span class="st done">지금은 예약을 받지 않아요</span>'}<span class="small">${R.date ? esc(R.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1월 $2일')) + ' · ' : ''}세션당 ${cap}명 · 1인 ${esc(R.perPerson)}</span></div>
+  <div class="rstate">${SESS.some(x => sessState(x) === 'open') ? `<span class="st left">예약 받는 세션 ${SESS.filter(x => sessState(x) === 'open').length}개</span>` : '<span class="st done">지금은 예약을 받는 세션이 없어요</span>'}<span class="small">세션 시작 ${AUTO_MIN}분 전에 자동으로 열려요</span><span class="small">${R.date ? esc(R.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1월 $2일')) + ' · ' : ''}세션당 ${cap}명 · 1인 ${esc(R.perPerson)}</span></div>
   <div class="sgrid">${SESS.map((x, i) => {
-    const n = cntOf(x.id), past = isPast(x), full = n >= cap;
+    const n = cntOf(x.id), past = isPast(x), full = n >= cap, ss = sessState(x);
     const brk = i > 0 && toMin(x.a) - toMin(SESS[i - 1].b) > 10 ? `<div class="sbreak">${esc(R.breakText)}</div>` : '';
-    const btn = past ? '<button class="btn" disabled>지난 세션</button>' : full ? '<button class="btn" disabled>마감</button>' : !meta.open ? '<button class="btn" disabled>예약 전</button>' : myResv && mine ? '<button class="btn" disabled>예약 완료</button>' : `<button class="btn p" data-rsv="${x.id}">예약하기</button>`;
+    const btn = past ? '<button class="btn" disabled>지난 세션</button>' : full ? '<button class="btn" disabled>마감</button>' : ss === 'closed' ? '<button class="btn" disabled>예약 닫힘</button>' : ss === 'before' ? `<button class="btn" disabled>${openAtTxt(x) ? openAtTxt(x) + '에 열려요' : '예약 전'}</button>` : myResv && mine ? '<button class="btn" disabled>예약 완료</button>' : `<button class="btn p" data-rsv="${x.id}">예약하기</button>`;
     return `${brk}<div class="scard ${past ? 'past' : ''} ${myResv && mine && mine.session === x.id ? 'me' : ''}"><div class="stime"><b>${i + 1}세션</b>${x.a}–${x.b}</div>
     <div class="seats">${Array.from({ length: cap }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</div>
     <div class="scount"><b>${n}</b>/${cap}명 ${full ? '<span style="color:var(--red)">마감</span>' : `<span class="small">${cap - n}자리 남음</span>`}</div>
-    <div class="snames">${resv.filter(r => r.session === x.id).map(r => esc(mask(r.name))).join(', ')}</div>${btn}</div>`;
+    <div class="snames">${resv.filter(r => r.session === x.id).map(r => esc(mask(r.name))).join(', ')}</div>${btn}${admin ? modeBtns(x) : ''}</div>`;
   }).join('')}<div class="sbreak">${esc(R.freeText)}</div></div>`;
 }
 
@@ -234,12 +271,12 @@ function resvAdmin() {
   <p style="margin:10px 0 0">학생 화면에는 <b>"예약 없이 입장 가능합니다"</b>가 떠요. 메뉴 이름도 '입장 안내'로 바뀌어요.</p>
   <p class="small" style="margin:6px 0 0">이미 받은 예약 ${resv.length}명은 지워지지 않고 남아 있어요. 다시 켜면 그대로 보여요.</p></div>`;
   return `<div class="card2" style="margin-top:0"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)">${offBtn}<span class="small">사람이 적으면 끄세요. 끄면 예약 없이 입장하는 안내로 바뀌어요.</span></div><div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-  <b>예약 ${meta.open ? '<span class="st left">받는 중</span>' : '<span class="st done">닫힘</span>'}</b>
-  <button class="btn ${meta.open ? '' : 'p'}" id="toggleOpen">${meta.open ? '예약 닫기' : '예약 열기'}</button>
+  <b>모든 세션 한 번에</b>
+  <button class="btn" data-sm="*|auto">전체 자동</button><button class="btn p" data-sm="*|open">전체 열기</button><button class="btn" data-sm="*|closed">전체 닫기</button>
   <label style="display:flex;gap:6px;align-items:center;font-size:14px">세션당 인원 <input id="capIn" type="number" min="1" max="60" value="${cap}" style="width:76px;min-height:40px;border:1px solid var(--line);border-radius:4px;padding:0 8px;background:var(--bg)"></label><button class="btn" id="capSave">저장</button>
   <span class="small">총 ${resv.length}명 예약</span><button class="btn" id="resetResv" style="margin-left:auto">예약 전체 지우기</button></div>
-  <p class="small" style="margin:8px 0 0">세션 시작 시각이 지나면 그 세션은 자동으로 닫혀요. 현장 추가는 정원을 넘겨도 들어가요.</p></div>
-  ${SESS.map((x, i) => { const l = resv.filter(r => r.session === x.id); return `<div class="req" style="margin-top:12px"><div class="top"><b>${i + 1}세션 ${x.a}–${x.b}</b><span class="small">${l.length}/${cap}명 · 입장 ${l.filter(r => r.status === 'in').length} · 노쇼 ${l.filter(r => r.status === 'noshow').length}</span></div>
+  <p class="small" style="margin:8px 0 0"><b>자동</b> = 세션 시작 ${AUTO_MIN}분 전에 열리고 시작하면 닫혀요. <b>열기</b> = 시작 전까지 지금부터 받아요. <b>닫기</b> = 받지 않아요. 세션이 시작되면 어떤 설정이어도 닫혀요. 현장 추가는 정원을 넘겨도 들어가요.</p></div>
+  ${SESS.map((x, i) => { const l = resv.filter(r => r.session === x.id); return `<div class="req" style="margin-top:12px"><div class="top"><b>${i + 1}세션 ${x.a}–${x.b}</b>${modeBtns(x)}<span class="st ${sessState(x) === 'open' ? 'left' : 'done'}">${{ open: '받는 중', before: '자동 대기', closed: '닫힘', past: '지난 세션' }[sessState(x)]}</span><span class="small">${l.length}/${cap}명 · 입장 ${l.filter(r => r.status === 'in').length} · 노쇼 ${l.filter(r => r.status === 'noshow').length}</span></div>
   ${l.length ? `<table><tr><th>이름</th><th>예약 시각</th><th>상태</th><th></th></tr>${l.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${when(r.created)}</td><td><select data-vs="${esc(r.id)}" style="min-height:36px;border:1px solid var(--line);border-radius:4px;background:var(--bg)">${[['ok', '확정'], ['in', '입장'], ['noshow', '노쇼']].map(([k, v]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${v}</option>`).join('')}</select></td><td><button data-vdel="${esc(r.id)}">반려</button></td></tr>`).join('')}</table>` : '<p class="small">아직 예약이 없어요.</p>'}
   <div class="ctl"><input data-walk="${x.id}" maxlength="10" placeholder="현장 추가 이름" style="min-height:36px;border:1px solid var(--line);border-radius:4px;padding:0 8px;background:var(--bg);font-size:15px;width:150px"><button data-walkadd="${x.id}">추가</button></div></div>`; }).join('')}`;
 }
@@ -280,7 +317,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
@@ -304,10 +341,15 @@ document.addEventListener('click', async e => {
   if (t.id === 'clearMy') { myResv = null; save('bz_myresv', null); render(); }
   if (t.id === 'toggleOff') {
     if (!meta.off && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '정말 끄기 — 한 번 더 누르기'; t.style.color = 'var(--red)'; return; }
-    const turnOff = !meta.off; try { await db.setMeta({ off: turnOff, open: !!meta.open, cap: meta.cap || R.defaultCap }); toast(turnOff ? '예약 기능을 껐어요. 예약 없이 입장 안내가 떠요.' : '예약 기능을 다시 켰어요.'); } catch (err) { toast('저장 실패: ' + err.message); }
+    const turnOff = !meta.off; try { await db.setMeta({ off: turnOff, cap: meta.cap || R.defaultCap }); toast(turnOff ? '예약 기능을 껐어요. 예약 없이 입장 안내가 떠요.' : '예약 기능을 다시 켰어요.'); } catch (err) { toast('저장 실패: ' + err.message); }
   }
-  if (t.id === 'toggleOpen') { const willOpen = !meta.open; try { await db.setMeta({ open: willOpen, cap: meta.cap || R.defaultCap, off: !!meta.off }); toast(willOpen ? '예약을 열었어요.' : '예약을 닫았어요.'); } catch (err) { toast('저장 실패: ' + err.message); } }
-  if (t.id === 'capSave') { const c = Math.max(1, Math.min(60, parseInt($('#capIn').value, 10) || R.defaultCap)); try { await db.setMeta({ cap: c, open: !!meta.open, off: !!meta.off }); toast(`세션당 ${c}명으로 저장했어요.`); } catch (err) { toast('저장 실패: ' + err.message); } }
+  if (t.dataset.sm) {
+    const [sid, mode] = t.dataset.sm.split('|');
+    const sess = sid === '*' ? Object.fromEntries(SESS.map(x => [x.id, mode])) : { ...(meta.sess || {}), [sid]: mode };
+    try { await db.setMeta({ sess, cap: meta.cap || R.defaultCap, off: !!meta.off }); toast(sid === '*' ? `모든 세션을 '${MODE_TXT[mode]}'로 바꿨어요.` : `${sessLabel(sid)} 세션: ${MODE_TXT[mode]}`); }
+    catch (err) { toast('바꾸지 못했어요: ' + (err.code || err.message)); }
+  }
+  if (t.id === 'capSave') { const c = Math.max(1, Math.min(60, parseInt($('#capIn').value, 10) || R.defaultCap)); try { await db.setMeta({ cap: c, off: !!meta.off }); toast(`세션당 ${c}명으로 저장했어요.`); } catch (err) { toast('저장 실패: ' + err.message); } }
   if (t.id === 'resetResv') {
     if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = `${resv.length}명 다 지우기 — 한 번 더 누르기`; t.style.color = 'var(--red)'; return; }
     try { await db.resetResv(resv, SESS.map(s => s.id)); toast('예약을 모두 지웠어요.'); } catch (err) { toast('실패: ' + err.message); }
@@ -347,7 +389,7 @@ document.addEventListener('click', async e => {
     else { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 삭제'; t.style.color = 'var(--red)'; }
   }
   if (t.id === 'clearSample') { const s = books.filter(b => b.sample); for (const b of s) await db.deleteBook(b.id); toast(s.length ? '예시 책을 지웠어요.' : '지울 예시 책이 없어요.'); }
-  if (t.id === 'addRow') { syncRows(); if (rows.length >= 20) return toast('한 번에 20권까지 신청할 수 있어요.'); rows.push(blankRow()); $('#rows').innerHTML = rowsHTML(); $('#rowN').textContent = rows.length + '종'; document.querySelector('.brow:last-child .r_title').focus(); }
+  if (t.id === 'addRow') { syncRows(); if (rows.length >= MAX_ROWS) return toast(`사진 용량 때문에 한 번에 ${MAX_ROWS}종까지 신청할 수 있어요. 더 있으면 신청을 한 번 더 해 주세요.`); rows.push(blankRow()); $('#rows').innerHTML = rowsHTML(); $('#rowN').textContent = rows.length + '종'; document.querySelector('.brow:last-child .r_title').focus(); }
   if (t.dataset.rmrow) { syncRows(); rows.splice(+t.dataset.rmrow, 1); $('#rows').innerHTML = rowsHTML(); $('#rowN').textContent = rows.length + '종'; }
   if (t.id === 'again') { applied = false; rows = [blankRow()]; render(); }
   if (t.dataset.rf) { reqFilter = t.dataset.rf; render(); }
@@ -362,7 +404,7 @@ document.addEventListener('click', async e => {
     if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = `${old.length}건 지우기 — 한 번 더 누르기`; t.style.color = 'var(--red)'; return; }
     for (const r of old) await db.deleteRequest(r.id); toast(`${old.length}건을 지웠어요.`);
   }
-  if (t.dataset.tobook) { const q = requests.find(r => r.id === t.dataset.tobook); const b = q && q.books[+t.dataset.i]; if (b) openBook(null, { title: b.title, cat: b.cat, sub: b.sub || '', subj: '', cond: b.cond, note: b.note, qty: qty(b) }); }
+  if (t.dataset.tobook) { const q = requests.find(r => r.id === t.dataset.tobook); const b = q && q.books[+t.dataset.i]; if (b) openBook(null, { title: b.title, cat: b.cat, sub: b.sub || '', subj: '', cond: b.cond, note: b.note, qty: qty(b), intro: [b.desc, b.how ? '풀이·필기: ' + b.how : ''].filter(Boolean).join('\n') }); }
 });
 
 /* ---------- 입력 변화 ---------- */
@@ -374,6 +416,23 @@ document.addEventListener('change', async e => {
   if (t.dataset.st) { try { await db.updateBook(t.dataset.st, { status: t.value }); } catch (err) { toast('저장 실패: ' + err.message); } }
   if (t.dataset.rs) { try { await db.updateRequest(t.dataset.rs, { status: t.value }); } catch (err) { toast('저장 실패: ' + err.message); } }
   if (t.dataset.amemo !== undefined) { try { await db.updateRequest(t.dataset.amemo, { adminMemo: t.value.slice(0, 200) }); toast('메모를 저장했어요.'); } catch (err) { toast('저장 실패: ' + err.message); } }
+});
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.classList && el.classList.contains('r_note')) { const w = el.closest('.brow').querySelector('.r_how_w'); if (w) w.hidden = el.value === '없음'; }
+  if (el.classList && el.classList.contains('r_img') && el.files && el.files[0]) {
+    const i = [...document.querySelectorAll('.brow')].indexOf(el.closest('.brow')), f = el.files[0], msg = $('#applyMsg');
+    if (!/^image\//.test(f.type)) { msg.textContent = '사진 파일만 올릴 수 있어요.'; return; }
+    msg.textContent = '사진 줄이는 중…'; syncRows();
+    const d = await shrinkPhoto(f);
+    if (!d) { msg.textContent = '사진을 처리하지 못했어요. 다른 사진으로 해 주세요.'; return; }
+    if (rows[i]) rows[i].img = d; msg.textContent = '';
+    $('#rows').innerHTML = rowsHTML();
+  }
+});
+document.addEventListener('click', e => {
+  const im = e.target.closest('.thumb,.r_prev'); if (!im) return;
+  const o = document.createElement('div'); o.className = 'zoom'; o.innerHTML = `<img src="${im.getAttribute('src')}" alt="책 사진 크게 보기">`; o.onclick = () => o.remove(); document.body.appendChild(o);
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q_text') { const c = $('#q_cnt'); if (c) c.textContent = e.target.value.length + '/300'; }
@@ -404,18 +463,26 @@ document.addEventListener('submit', async e => {
   e.preventDefault(); syncRows();
   const msg = $('#applyMsg'), btn = $('#applyBtn');
   const name = $('#a_name').value.trim(), phone = $('#a_phone').value.trim(), grade = $('#a_grade').value.trim(), memo = $('#a_memo').value.trim();
-  const bks = rows.filter(r => r.title);
-  const fail = m => { msg.textContent = m; };
+  const bks = rows;
+  const fail = (m, i) => { msg.textContent = m; if (i >= 0) { const el = document.querySelectorAll('.brow')[i]; if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } };
   if (!name) return fail('이름을 적어 주세요.');
   if (!/^01[016789]-\d{3,4}-\d{4}$/.test(phone)) return fail('전화번호를 010-0000-0000 형식으로 적어 주세요.');
   if (!bks.length) return fail('나눔할 책을 한 권 이상 적어 주세요.');
-  if (rows.some(r => !r.title)) return fail('책 이름이 빈 줄이 있어요. 적거나 × 로 빼 주세요.');
+  for (const [i, r] of rows.entries()) {
+    const p = rows.length > 1 ? `${i + 1}번째 책: ` : '';
+    if (!r.title) return fail(p + '책 이름이 비어 있어요. 적거나 × 로 빼 주세요.', i);
+    if (r.title.length < 2 || GENERIC.includes(r.title.replace(/\s/g, ''))) return fail(p + '"문제집", "수학"처럼 줄이지 말고 책 표지에 적힌 정확한 이름을 적어 주세요.', i);
+    if (r.desc.length < 10) return fail(p + '책 설명을 10글자 이상 자세히 적어 주세요. (어떤 책인지, 상태가 어떤지)', i);
+    if (r.note !== '없음' && r.how.length < 4) return fail(p + '필기가 있는 책이에요. 얼마나 풀었는지(또는 필기 정도)를 적어 주세요.', i);
+    if (!r.img) return fail(p + '책 사진을 올려 주세요.', i);
+  }
+  if (new Blob([JSON.stringify(bks)]).size > 940000) return fail('사진 용량이 너무 커요. 책 수를 줄여서 나눠 신청해 주세요.');
   if (!$('#a_agree').checked) return fail('개인정보 수집·이용에 동의해야 신청할 수 있어요.');
   const last = load('bz_last_apply', 0), wait = Math.ceil((last + CONFIG.applyCooldown * 1000 - Date.now()) / 1000);
   if (wait > 0) return fail(`방금 신청을 보냈어요. ${wait}초 뒤에 다시 보낼 수 있어요.`);
   btn.disabled = true; btn.textContent = '보내는 중…'; msg.textContent = '';
   try {
-    await db.addRequest({ name, phone, grade, memo, agree: true, books: bks });
+    await db.addRequest({ name, phone, grade, memo, agree: true, books: bks.map(b => ({ title: b.title, cat: b.cat, sub: b.sub || '', cond: b.cond, note: b.note, qty: b.qty, desc: b.desc, how: b.how, img: b.img })) });
     save('bz_last_apply', Date.now());
     mine = [{ at: Date.now(), phone: phone.replace(/-(\d{3,4})-/, '-****-'), books: bks.map(b => ({ title: b.title, cond: b.cond, qty: b.qty })) }, ...mine].slice(0, 20);
     save('bz_mine', mine);
@@ -434,7 +501,7 @@ $('#resvForm').addEventListener('submit', async e => {
   if (myResv && resv.find(x => x.id === myResv.id)) { msg.textContent = '이 기기에서 이미 예약했어요. 한 사람당 한 세션만 돼요.'; return; }
   if (resv.some(x => x.name.replace(/\s/g, '') === nm.replace(/\s/g, ''))) { msg.textContent = '같은 이름으로 이미 예약돼 있어요. 동명이인이면 이름 뒤에 반을 붙여 주세요(예: 김민준2반).'; return; }
   const s = SESS.find(x => x.id === resvSid);
-  if (meta.off || !meta.open || !s || isPast(s)) { msg.textContent = '이 세션은 지금 예약할 수 없어요.'; return; }
+  if (!s || sessState(s) !== 'open') { msg.textContent = '이 세션은 지금 예약할 수 없어요.'; return; }
   btn.disabled = true; btn.textContent = '예약 중…';
   try {
     const id = await db.reserve(nm, resvSid, meta.cap || R.defaultCap, false);
