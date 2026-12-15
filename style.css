@@ -145,3 +145,6 @@ dialog h3{margin:0 0 14px}
 .intro{margin-top:36px;border-top:2px solid var(--ink);padding-top:20px;max-width:860px}
 .intro h2{font-size:24px;margin:0 0 12px}
 .intro p{font-size:18px;line-height:1.75;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.admquick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fff4d6;color:#5b4300;border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.admquick .btn{color:var(--ink)}.admquick .btn.p{color:#fff}
+.rintro{margin:8px 0 0;font-size:14px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-line}

@@ -1,5 +1,5 @@
-import CONFIG from './config.js';
-import * as db from './backend.js';
+import CONFIG from './config.js?v=6';
+import * as db from './backend.js?v=6';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +30,8 @@ $('#logoName').textContent = $('#footName').textContent = CONFIG.name;
 
 /* ---------- 공통 조각 ---------- */
 const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div><span>${esc(b.grade)}</span></div>`;
-const price = b => { const p = CONFIG.price[b.cond]; return p && p !== '미정' ? esc(p) : '가격 미정'; };
+const condPrice = c => { const p = (meta.price && meta.price[c]) || CONFIG.price[c]; return p && p !== '미정' ? p : ''; };
+const price = b => { const p = (b.price || '').trim() || condPrice(b.cond); return p ? esc(p) : '가격 미정'; };
 const stBadge = b => `<span class="st ${esc(b.status)}">${ST[b.status] || ''}</span>`;
 const admCtl = b => `<div class="adm"><select data-st="${esc(b.id)}" aria-label="나눔 상태">${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${k === b.status ? 'selected' : ''}>${v}</option>`).join('')}</select><button data-edit="${esc(b.id)}">수정</button><button data-del="${esc(b.id)}">삭제</button></div>`;
 const opt = (arr, cur) => arr.map(v => `<option ${v === cur ? 'selected' : ''}>${esc(v)}</option>`).join('');
@@ -81,7 +82,7 @@ function list(title) {
   <section><button class="btn" id="reset" style="width:100%">조건 초기화</button></section></aside>
   <div><div class="bar"><h2>${esc(title || '책 목록')} <span class="small">(${r.length})</span></h2>${isWish ? '' : [['new', '최신순'], ['name', '이름순'], ['wish', '찜한 책 먼저']].map(([k, v]) => `<button data-sort="${k}" class="${view.sort === k ? 'on' : ''}">${v}</button>`).join('')}<button class="btn" id="fltBtn" style="color:var(--ink);font-size:14px">필터</button></div>
   ${subTabs()}
-  ${r.length ? r.map(b => `<article class="row"><a href="#book" data-b="${esc(b.id)}">${cover(b)}</a><div><h3><a href="#book" data-b="${esc(b.id)}"><em>[${catLabel(b)}]</em> ${esc(b.title)}</a></h3><div class="small">${b.subj ? esc(b.subj) + ' · ' : ''}${esc(b.grade)}</div><div class="price">${price(b)} <small>${esc(b.cond)}</small></div><div>${stBadge(b)} <span class="small">수량 <b style="color:var(--ink)">${qty(b)}권</b> · 필기 ${esc(b.note)}</span></div><div style="margin-top:6px">${b.subj ? `<span class="tag">#${esc(b.subj)}</span>` : ''}<span class="tag">#${esc(b.grade)}</span>${b.sample ? '<span class="tag">#예시</span>' : ''}</div>${admCtl(b)}</div>
+  ${r.length ? r.map(b => `<article class="row"><a href="#book" data-b="${esc(b.id)}">${cover(b)}</a><div><h3><a href="#book" data-b="${esc(b.id)}"><em>[${catLabel(b)}]</em> ${esc(b.title)}</a></h3><div class="small">${b.subj ? esc(b.subj) + ' · ' : ''}${esc(b.grade)}</div><div class="price">${price(b)} <small>${esc(b.cond)}</small></div><div>${stBadge(b)} <span class="small">수량 <b style="color:var(--ink)">${qty(b)}권</b> · 필기 ${esc(b.note)}</span></div><div style="margin-top:6px">${b.subj ? `<span class="tag">#${esc(b.subj)}</span>` : ''}<span class="tag">#${esc(b.grade)}</span>${b.sample ? '<span class="tag">#예시</span>' : ''}</div>${(b.intro || b.memo) ? `<p class="rintro">${esc(b.intro || b.memo)}</p>` : ''}${admCtl(b)}</div>
   <div class="act"><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#book" data-b="${esc(b.id)}" style="display:flex;align-items:center;justify-content:center">자세히 보기</a></div></article>`).join('') : `<div class="empty">${isWish ? '아직 찜한 책이 없어요.' : '조건에 맞는 책이 없어요.'}</div>`}</div></div>`;
 }
 
@@ -135,7 +136,8 @@ function mineView() {
 /* ---------- 관리자: 신청 관리 ---------- */
 function adminView() {
   if (!admin) return '<div class="empty">관리자만 볼 수 있어요. 오른쪽 위 "관리자"로 로그인해 주세요.</div>';
-  const tabs = `<div class="subtabs" style="padding-top:0;margin-bottom:14px"><button data-at="req" class="${adminTab === 'req' ? 'on' : ''}">나눔 신청 <span>${requests.filter(r => r.status === 'new').length}</span></button><button data-at="resv" class="${adminTab === 'resv' ? 'on' : ''}">입장 예약 <span>${resv.length}</span></button></div>`;
+  const tabs = `<div class="subtabs" style="padding-top:0;margin-bottom:14px"><button data-at="req" class="${adminTab === 'req' ? 'on' : ''}">나눔 신청 <span>${requests.filter(r => r.status === 'new').length}</span></button><button data-at="resv" class="${adminTab === 'resv' ? 'on' : ''}">입장 예약 <span>${resv.length}</span></button><button data-at="price" class="${adminTab === 'price' ? 'on' : ''}">가격 설정</button></div>`;
+  if (adminTab === 'price') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${priceAdmin()}`;
   if (adminTab === 'resv') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${resvAdmin()}`;
   const cnt = k => requests.filter(r => k === 'all' || r.status === k).length;
   const r = requests.filter(x => reqFilter === 'all' || x.status === reqFilter);
@@ -196,6 +198,12 @@ function resvView() {
   }).join('')}<div class="sbreak">${esc(R.freeText)}</div></div>`;
 }
 
+function priceAdmin() {
+  return `<div class="card2" style="margin-top:0"><h3>책 상태별 가격</h3><p class="small" style="margin:-6px 0 12px">여기서 정한 가격이 모든 책에 적용돼요. 비워 두면 '가격 미정'. 예: 500원, 1,000원, 무료</p>
+  <div class="fm" style="max-width:420px">${CONFIG.conds.map((c, i) => `<label>${esc(c)}<input data-pc="${esc(c)}" maxlength="20" value="${esc((meta.price && meta.price[c]) || '')}" placeholder="${esc(CONFIG.price[c] && CONFIG.price[c] !== '미정' ? CONFIG.price[c] : '가격 미정')}"></label>`).join('')}
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn p" id="priceSave">가격 저장</button><button class="btn" id="priceFree">전부 무료로</button></div></div>
+  <p class="small" style="margin:14px 0 0">책 한 권만 다른 가격으로 하고 싶으면, 그 책의 '수정'에서 '이 책 가격'을 적으면 그게 우선이에요.</p></div>`;
+}
 function resvAdmin() {
   const cap = meta.cap || R.defaultCap;
   const offBtn = `<button class="btn ${meta.off ? 'p' : ''}" id="toggleOff">${meta.off ? '예약 기능 다시 켜기' : '예약 기능 끄기'}</button>`;
@@ -218,8 +226,8 @@ function guide() {
   const steps = [['책 찾기', '검색창이나 분류 메뉴로 필요한 책을 찾아요.'], ['찜해 두기', '마음에 드는 책을 찜하면 이 폰에서 다시 볼 수 있어요.'], ['바자르 방문', `${CONFIG.date} · ${CONFIG.place}에서 책을 직접 확인해요.`], ['내 책 나누기', '"책 나눔 신청"에 전화번호와 책 상태를 적으면 협동조합이 연락하고 가지러 가요.']];
   return `<h1 style="font-size:clamp(28px,4vw,40px);margin:0 0 6px">나눔 안내</h1><p class="small" style="margin:0 0 20px">바자르(BAZAR)는 협동조합이 학생 중고 물품을 모아 다시 나누는 사업이에요.</p>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">${steps.map((s, i) => `<div style="border:1px solid var(--line);border-top:4px solid var(--blue);border-radius:6px;padding:16px"><b style="color:var(--blue)">${i + 1}단계</b><h3 style="margin:4px 0">${s[0]}</h3><p style="margin:0;font-size:15px">${esc(s[1])}</p></div>`).join('')}</div>
-  <h2 style="margin-top:32px">책 상태별 가격</h2><table style="border-collapse:collapse;width:100%;max-width:520px">${CONFIG.conds.map(c => `<tr><td style="padding:10px;border-bottom:1px solid var(--line)">${esc(c)}</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:700">${esc(CONFIG.price[c] || '미정')}</td></tr>`).join('')}</table>
-  <p class="small">가격이 정해지면 여기에 올라와요.</p>`;
+  <h2 style="margin-top:32px">책 상태별 가격</h2><table style="border-collapse:collapse;width:100%;max-width:520px">${CONFIG.conds.map(c => `<tr><td style="padding:10px;border-bottom:1px solid var(--line)">${esc(c)}</td><td style="padding:10px;border-bottom:1px solid var(--line);font-weight:700">${esc(condPrice(c) || '미정')}</td></tr>`).join('')}</table>
+  <p class="small">책마다 가격이 따로 정해진 경우 책 상세 화면의 가격이 우선이에요.</p>`;
 }
 
 /* ---------- 그리기 ---------- */
@@ -249,11 +257,15 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], grade: [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.g !== undefined) { view = { ...view, q: '', cat: [], sub: [], grade: [t.dataset.g], cond: [] }; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
+  if (t.id === 'priceSave' || t.id === 'priceFree') {
+    const pr = {}; document.querySelectorAll('[data-pc]').forEach(i => { pr[i.dataset.pc] = t.id === 'priceFree' ? '무료' : i.value.trim().slice(0, 20); });
+    try { await db.setMeta({ price: pr }); toast('가격을 저장했어요. 모든 화면에 바로 반영돼요.'); } catch (err) { toast('저장 실패: ' + err.message); }
+  }
   if (t.dataset.rsv) {
     if (!resvOk) { $('#rguide').open = true; $('#resvMsg').textContent = '예약 방법을 다 읽고 "위 내용을 다 읽었어요"에 체크해 주세요.'; $('#rguide').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     resvSid = t.dataset.rsv; $('#rvTitle').textContent = `${SESS.findIndex(s => s.id === resvSid) + 1}세션 ${sessLabel(resvSid)} 예약`; $('#rvName').value = ''; $('#rvMsg').textContent = ''; $('#dlgResv').showModal();
@@ -397,7 +409,7 @@ function openBook(id, pre) {
   editing = id ? books.find(b => b.id === id) : null;
   const b = editing || pre || {};
   $('#bookTitle').textContent = editing ? '책 수정' : '책 등록'; $('#bookMsg').textContent = '';
-  $('#f_title').value = b.title || ''; $('#f_subj').value = b.subj || ''; $('#f_intro').value = b.intro || b.memo || '';
+  $('#f_title').value = b.title || ''; $('#f_subj').value = b.subj || ''; $('#f_intro').value = b.intro || b.memo || ''; $('#f_price').value = b.price || '';
   $('#f_cat').value = b.cat || CONFIG.cats[0]; syncSub(b.sub); $('#f_grade').value = b.grade || CONFIG.grades[0]; $('#f_cond').value = b.cond || CONFIG.conds[0]; $('#f_note').value = b.note || '없음'; $('#f_qty').value = qty(b); $('#f_img').value = '';
   $('#dlgBook').showModal();
 }
@@ -413,7 +425,7 @@ $('#bookForm').addEventListener('submit', async e => {
   try {
     const img = await shrink($('#f_img').files[0]);
     const sub = SUBS[$('#f_cat').value] ? $('#f_sub').value : '';
-    const d = { title: $('#f_title').value.trim(), cat: $('#f_cat').value, sub, subj: $('#f_subj').value.trim() || sub, grade: $('#f_grade').value, cond: $('#f_cond').value, note: $('#f_note').value, qty: Math.max(1, Math.min(99, parseInt($('#f_qty').value, 10) || 1)), intro: $('#f_intro').value.trim().slice(0, 1000), memo: '' };
+    const d = { title: $('#f_title').value.trim(), cat: $('#f_cat').value, sub, subj: $('#f_subj').value.trim() || sub, grade: $('#f_grade').value, cond: $('#f_cond').value, note: $('#f_note').value, qty: Math.max(1, Math.min(99, parseInt($('#f_qty').value, 10) || 1)), intro: $('#f_intro').value.trim().slice(0, 1000), memo: '', price: $('#f_price').value.trim().slice(0, 20) };
     if (!d.title) throw new Error('책 이름을 적어 주세요.');
     if (img) d.img = img;
     if (editing) await db.updateBook(editing.id, d);
