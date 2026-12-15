@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=6';
-import * as db from './backend.js?v=6';
+import CONFIG from './config.js?v=7';
+import * as db from './backend.js?v=7';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +18,7 @@ const sumQ = l => l.reduce((n, b) => n + qty(b), 0);
 let loadedResv = false;
 let books = [], requests = [], resv = [], meta = { open: false, cap: CONFIG.resv.defaultCap }, adminTab = 'req', admin = false, loaded = false, stopReq = null, pending = false;
 let wish = load('bz_wish', []), mine = load('bz_mine', []);
-let view = { q: '', cat: [], sub: [], grade: [], cond: [], status: ['left', 'hold'], sort: 'new', book: null };
+let view = { q: '', cat: [], sub: [], cond: [], status: ['left', 'hold'], sort: 'new', book: null };
 const SUBS = CONFIG.subs || {};
 const catLabel = b => esc(b.cat) + (b.sub ? ' › ' + esc(b.sub) : '');
 let reqFilter = 'new', applied = false;
@@ -29,7 +29,7 @@ let rows = [blankRow()];
 $('#logoName').textContent = $('#footName').textContent = CONFIG.name;
 
 /* ---------- 공통 조각 ---------- */
-const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div><span>${esc(b.grade)}</span></div>`;
+const cover = b => `<div class="cv" style="background:${COL[CONFIG.cats.indexOf(b.cat) % COL.length] || COL[6]}">${b.img && /^data:image\//.test(b.img) ? `<img src="${esc(b.img)}" alt="">` : ''}<span>${catLabel(b)}</span><div>${esc(b.title)}</div></div>`;
 const condPrice = c => { const p = (meta.price && meta.price[c]) || CONFIG.price[c]; return p && p !== '미정' ? p : ''; };
 const price = b => { const p = (b.price || '').trim() || condPrice(b.cond); return p ? esc(p) : '가격 미정'; };
 const stBadge = b => `<span class="st ${esc(b.status)}">${ST[b.status] || ''}</span>`;
@@ -43,11 +43,11 @@ function home() {
   const left = sumQ(books.filter(b => b.status === 'left'));
   const recent = books.slice(0, 10);
   const n = c => books.filter(b => b.cat === c).length, m = Math.max(1, ...CONFIG.cats.map(n));
-  return `<div class="home"><nav class="side"><h4>분류별 보기</h4>${CONFIG.cats.map(c => `<a href="#list" data-c="${esc(c)}">${esc(c)} <span class="small">${n(c)}</span></a>` + (SUBS[c] || []).map(sb => `<a href="#list" data-c="${esc(c)}" data-s="${esc(sb)}" style="padding-left:30px;font-size:14px;color:var(--mute)">└ ${esc(sb)} <span class="small">${books.filter(b => b.cat === c && b.sub === sb).length}</span></a>`).join('')).join('')}<h4>학년별 보기</h4>${CONFIG.grades.map(g => `<a href="#list" data-g="${esc(g)}">${esc(g)}</a>`).join('')}</nav>
+  return `<div class="home"><nav class="side"><h4>분류별 보기</h4>${CONFIG.cats.map(c => `<a href="#list" data-c="${esc(c)}">${esc(c)} <span class="small">${n(c)}</span></a>` + (SUBS[c] || []).map(sb => `<a href="#list" data-c="${esc(c)}" data-s="${esc(sb)}" style="padding-left:30px;font-size:14px;color:var(--mute)">└ ${esc(sb)} <span class="small">${books.filter(b => b.cat === c && b.sub === sb).length}</span></a>`).join('')).join('')}</nav>
   <div><section class="hero"><div class="tx"><span style="font-weight:700;color:#bcd0ff">3학년 선배들이 물려준 책</span><h1>읽던 책이<br>다음 사람에게로</h1><p>바자르에 모인 중고 책을 찾아보고, 다 본 책은 나눔 신청해 주세요. 신청하면 협동조합이 연락드리고 가지러 가요.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn p" href="#list" data-c="" style="display:flex;align-items:center;border-color:#fff">책 둘러보기</a><a class="btn" href="#resv" style="display:flex;align-items:center;background:#fff;color:#1f3f8f;border-color:#fff">입장 예약</a><a class="btn" href="#apply" style="display:flex;align-items:center;background:transparent;color:#fff;border-color:#ffffff88">내 책 나눔 신청</a></div></div>
   <svg viewBox="0 0 400 300" aria-hidden="true"><rect x="0" y="240" width="400" height="60" fill="#1f3f8f"/>${[['#f6c945', 70, 210], ['#ff7a59', 150, 240], ['#ffffff', 230, 200], ['#13c2b5', 300, 230]].map(([c, x, w]) => `<g transform="translate(${x - 35} ${240 - w})"><rect width="58" height="${w}" rx="4" fill="${c}"/><rect x="8" y="18" width="42" height="6" fill="#00000022"/><rect x="8" y="${w - 30}" width="42" height="6" fill="#00000022"/></g>`).join('')}<g transform="translate(300 60) rotate(14)"><rect width="70" height="18" rx="3" fill="#f6c945"/><rect y="20" width="70" height="18" rx="3" fill="#fff"/></g></svg></section>
   <div class="info"><div><span class="small">나눔 날짜</span><b>${esc(CONFIG.date)}</b></div><div><span class="small">시간</span><b>${esc(CONFIG.time)}</b></div><div><span class="small">장소</span><b>${esc(CONFIG.place)}</b></div><div><span class="small">지금 나눔 가능</span><b style="color:var(--blue)">${left}권</b></div></div>
-  <section class="sec"><h2>새로 들어온 책 <a href="#list" data-c="">전체 보기 ›</a></h2>${books.some(b => b.sample) ? '<p class="small" style="margin:-8px 0 12px">지금 보이는 책은 화면 확인용 예시예요.</p>' : ''}${recent.length ? `<div class="grid">${recent.map(b => `<a class="card" href="#book" data-b="${esc(b.id)}">${cover(b)}<b>${esc(b.title)}</b><span class="small">${b.subj ? esc(b.subj) + ' · ' : ''}${esc(b.grade)}</span><br>${stBadge(b)}</a>`).join('')}</div>` : '<div class="empty">아직 등록된 책이 없어요. 책이 모이면 여기에 올라와요.</div>'}</section>
+  <section class="sec"><h2>새로 들어온 책 <a href="#list" data-c="">전체 보기 ›</a></h2>${books.some(b => b.sample) ? '<p class="small" style="margin:-8px 0 12px">지금 보이는 책은 화면 확인용 예시예요.</p>' : ''}${recent.length ? `<div class="grid">${recent.map(b => `<a class="card" href="#book" data-b="${esc(b.id)}">${cover(b)}<b>${esc(b.title)}</b><span class="small">${b.subj ? esc(b.subj) : '&nbsp;'}</span><br>${stBadge(b)}</a>`).join('')}</div>` : '<div class="empty">아직 등록된 책이 없어요. 책이 모이면 여기에 올라와요.</div>'}</section>
   <section class="sec"><h2>분류별 책 수</h2>${CONFIG.cats.map(c => `<div style="display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px;margin:6px 0"><span>${esc(c)}</span><span style="height:12px;background:var(--soft);border-radius:6px"><span style="display:block;height:100%;width:${n(c) / m * 100}%;background:var(--blue);border-radius:6px"></span></span><b>${n(c)}</b></div>`).join('')}</section></div></div>`;
 }
 
@@ -55,7 +55,7 @@ function home() {
 function filtered() {
   const q = view.q.trim().toLowerCase();
   const r = books.filter(b => (!q || [b.title, b.subj, b.cat, b.intro, b.memo].join(' ').toLowerCase().includes(q))
-    && (!view.cat.length || view.cat.includes(b.cat)) && (!view.sub.length || view.sub.includes(b.sub)) && (!view.grade.length || view.grade.includes(b.grade))
+    && (!view.cat.length || view.cat.includes(b.cat)) && (!view.sub.length || view.sub.includes(b.sub))
     && (!view.cond.length || view.cond.includes(b.cond)) && (!view.status.length || view.status.includes(b.status)));
   if (view.sort === 'name') r.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
   if (view.sort === 'wish') r.sort((a, b) => wish.includes(b.id) - wish.includes(a.id));
@@ -77,12 +77,11 @@ function list(title) {
   <section><h4>나눔 상태</h4>${chk('status', Object.keys(ST), k => ST[k])}</section>
   <section><h4>분류</h4>${chk('cat', CONFIG.cats)}</section>
   ${Object.entries(SUBS).map(([c, l]) => `<section><h4>${esc(c)} 과목</h4>${chk('sub', l)}</section>`).join('')}
-  <section><h4>대상 학년</h4>${chk('grade', CONFIG.grades)}</section>
   <section><h4>책 상태</h4>${chk('cond', CONFIG.conds)}</section>
   <section><button class="btn" id="reset" style="width:100%">조건 초기화</button></section></aside>
   <div><div class="bar"><h2>${esc(title || '책 목록')} <span class="small">(${r.length})</span></h2>${isWish ? '' : [['new', '최신순'], ['name', '이름순'], ['wish', '찜한 책 먼저']].map(([k, v]) => `<button data-sort="${k}" class="${view.sort === k ? 'on' : ''}">${v}</button>`).join('')}<button class="btn" id="fltBtn" style="color:var(--ink);font-size:14px">필터</button></div>
   ${subTabs()}
-  ${r.length ? r.map(b => `<article class="row"><a href="#book" data-b="${esc(b.id)}">${cover(b)}</a><div><h3><a href="#book" data-b="${esc(b.id)}"><em>[${catLabel(b)}]</em> ${esc(b.title)}</a></h3><div class="small">${b.subj ? esc(b.subj) + ' · ' : ''}${esc(b.grade)}</div><div class="price">${price(b)} <small>${esc(b.cond)}</small></div><div>${stBadge(b)} <span class="small">수량 <b style="color:var(--ink)">${qty(b)}권</b> · 필기 ${esc(b.note)}</span></div><div style="margin-top:6px">${b.subj ? `<span class="tag">#${esc(b.subj)}</span>` : ''}<span class="tag">#${esc(b.grade)}</span>${b.sample ? '<span class="tag">#예시</span>' : ''}</div>${(b.intro || b.memo) ? `<p class="rintro">${esc(b.intro || b.memo)}</p>` : ''}${admCtl(b)}</div>
+  ${r.length ? r.map(b => `<article class="row"><a href="#book" data-b="${esc(b.id)}">${cover(b)}</a><div><h3><a href="#book" data-b="${esc(b.id)}"><em>[${catLabel(b)}]</em> ${esc(b.title)}</a></h3><div class="small">${b.subj ? esc(b.subj) : ''}</div><div class="price">${price(b)} <small>${esc(b.cond)}</small></div><div>${stBadge(b)} <span class="small">수량 <b style="color:var(--ink)">${qty(b)}권</b> · 필기 ${esc(b.note)}</span></div><div style="margin-top:6px">${b.subj ? `<span class="tag">#${esc(b.subj)}</span>` : ''}${b.sample ? '<span class="tag">#예시</span>' : ''}</div>${(b.intro || b.memo) ? `<p class="rintro">${esc(b.intro || b.memo)}</p>` : ''}${admCtl(b)}</div>
   <div class="act"><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#book" data-b="${esc(b.id)}" style="display:flex;align-items:center;justify-content:center">자세히 보기</a></div></article>`).join('') : `<div class="empty">${isWish ? '아직 찜한 책이 없어요.' : '조건에 맞는 책이 없어요.'}</div>`}</div></div>`;
 }
 
@@ -92,7 +91,7 @@ function detail() {
   if (!b) return '<div class="empty">책을 찾을 수 없어요. <a href="#list" data-c="" style="color:var(--blue)">목록으로</a></div>';
   return `<div class="crumb"><a href="#home">홈</a> › <a href="#list" data-c="${esc(b.cat)}">${esc(b.cat)}</a>${b.sub ? ` › <a href="#list" data-c="${esc(b.cat)}" data-s="${esc(b.sub)}">${esc(b.sub)}</a>` : ''}</div>
   <div class="det"><div>${cover(b)}</div>
-  <div><span class="tag">${catLabel(b)}</span><span class="tag">${esc(b.grade)}</span><h1>${esc(b.title)}</h1>${b.subj ? `<div class="small">${esc(b.subj)}</div>` : ''}${admCtl(b)}
+  <div><span class="tag">${catLabel(b)}</span><h1>${esc(b.title)}</h1>${b.subj ? `<div class="small">${esc(b.subj)}</div>` : ''}${admCtl(b)}
   <dl class="kv" style="margin-top:18px"><dt>나눔 가격</dt><dd><span class="big">${price(b)}</span></dd><dt>수량</dt><dd>${qty(b)}권</dd><dt>책 상태</dt><dd>${esc(b.cond)}</dd><dt>필기</dt><dd>${esc(b.note)}</dd><dt>나눔 상태</dt><dd>${stBadge(b)}</dd></dl>
   <div class="box">나눔 날짜 <b>${esc(CONFIG.date)}</b> · 장소 <b>${esc(CONFIG.place)}</b><br>찜하기는 이 기기에만 저장되는 관심 목록이에요. 현장에서 먼저 온 사람에게 나눠요.</div></div>
   <aside><div class="small">나눔 상태</div><div>${stBadge(b)}</div><button class="btn ${wish.includes(b.id) ? 't' : 'p'}" data-wish="${esc(b.id)}">${wish.includes(b.id) ? '찜 해제' : '찜하기'}</button><a class="btn" href="#list" style="display:flex;align-items:center;justify-content:center">목록으로</a><a class="btn" href="#apply" style="display:flex;align-items:center;justify-content:center">내 책 나눔 신청</a></aside></div>
@@ -259,8 +258,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 document.addEventListener('click', async e => {
   const t = e.target.closest('#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
-  if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], grade: [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
-  if (t.dataset.g !== undefined) { view = { ...view, q: '', cat: [], sub: [], grade: [t.dataset.g], cond: [] }; if (location.hash === '#list') render(); }
+  if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
   if (t.id === 'priceSave' || t.id === 'priceFree') {
     const pr = {}; document.querySelectorAll('[data-pc]').forEach(i => { pr[i.dataset.pc] = t.id === 'priceFree' ? '무료' : i.value.trim().slice(0, 20); });
@@ -295,7 +293,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.b) { view.book = t.dataset.b; if (location.hash === '#book') render(); }
   if (t.dataset.wish) { e.preventDefault(); const id = t.dataset.wish; wish = wish.includes(id) ? wish.filter(x => x !== id) : [...wish, id]; save('bz_wish', wish); render(); }
   if (t.dataset.sort) { view.sort = t.dataset.sort; render(); }
-  if (t.id === 'reset') { view = { ...view, q: '', cat: [], sub: [], grade: [], cond: [], status: ['left', 'hold'] }; render(); }
+  if (t.id === 'reset') { view = { ...view, q: '', cat: [], sub: [], cond: [], status: ['left', 'hold'] }; render(); }
   if (t.id === 'fltBtn') $('#flt').classList.toggle('open');
   if (t.dataset.close) t.closest('dialog').close();
   if (t.id === 'adminBtn') {
@@ -342,7 +340,7 @@ document.addEventListener('input', e => {
   if (t.id === 'q2') { view.q = t.value; clearTimeout(window._t); window._t = setTimeout(() => { render(); const i = $('#q2'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 250); }
   if (t.id === 'a_phone') { const d = t.value.replace(/\D/g, '').slice(0, 11); t.value = d.length < 4 ? d : d.length < 8 ? `${d.slice(0, 3)}-${d.slice(3)}` : `${d.slice(0, 3)}-${d.slice(3, d.length - 4)}-${d.slice(-4)}`; }
 });
-$('#schForm').addEventListener('submit', e => { e.preventDefault(); view = { ...view, q: $('#q').value, cat: [], sub: [], grade: [], cond: [] }; if (location.hash === '#list') render(); else location.hash = 'list'; });
+$('#schForm').addEventListener('submit', e => { e.preventDefault(); view = { ...view, q: $('#q').value, cat: [], sub: [], cond: [] }; if (location.hash === '#list') render(); else location.hash = 'list'; });
 
 /* ---------- 신청 보내기 ---------- */
 document.addEventListener('submit', async e => {
@@ -401,7 +399,7 @@ $('#loginForm').addEventListener('submit', async e => {
 
 /* ---------- 책 등록·수정 ---------- */
 const fill = (sel, arr) => { $(sel).innerHTML = opt(arr); };
-fill('#f_cat', CONFIG.cats); fill('#f_grade', CONFIG.grades); fill('#f_cond', CONFIG.conds);
+fill('#f_cat', CONFIG.cats); fill('#f_cond', CONFIG.conds);
 const syncSub = cur => { const l = SUBS[$('#f_cat').value]; $('#subRow').classList.toggle('hide', !l); $('#f_sub').innerHTML = l ? opt(l, cur) : ''; };
 $('#f_cat').addEventListener('change', () => syncSub());
 let editing = null;
@@ -410,7 +408,7 @@ function openBook(id, pre) {
   const b = editing || pre || {};
   $('#bookTitle').textContent = editing ? '책 수정' : '책 등록'; $('#bookMsg').textContent = '';
   $('#f_title').value = b.title || ''; $('#f_subj').value = b.subj || ''; $('#f_intro').value = b.intro || b.memo || ''; $('#f_price').value = b.price || '';
-  $('#f_cat').value = b.cat || CONFIG.cats[0]; syncSub(b.sub); $('#f_grade').value = b.grade || CONFIG.grades[0]; $('#f_cond').value = b.cond || CONFIG.conds[0]; $('#f_note').value = b.note || '없음'; $('#f_qty').value = qty(b); $('#f_img').value = '';
+  $('#f_cat').value = b.cat || CONFIG.cats[0]; syncSub(b.sub); $('#f_cond').value = b.cond || CONFIG.conds[0]; $('#f_note').value = b.note || '없음'; $('#f_qty').value = qty(b); $('#f_img').value = '';
   $('#dlgBook').showModal();
 }
 const shrink = f => new Promise(res => {
@@ -425,7 +423,7 @@ $('#bookForm').addEventListener('submit', async e => {
   try {
     const img = await shrink($('#f_img').files[0]);
     const sub = SUBS[$('#f_cat').value] ? $('#f_sub').value : '';
-    const d = { title: $('#f_title').value.trim(), cat: $('#f_cat').value, sub, subj: $('#f_subj').value.trim() || sub, grade: $('#f_grade').value, cond: $('#f_cond').value, note: $('#f_note').value, qty: Math.max(1, Math.min(99, parseInt($('#f_qty').value, 10) || 1)), intro: $('#f_intro').value.trim().slice(0, 1000), memo: '', price: $('#f_price').value.trim().slice(0, 20) };
+    const d = { title: $('#f_title').value.trim(), cat: $('#f_cat').value, sub, subj: $('#f_subj').value.trim() || sub, cond: $('#f_cond').value, note: $('#f_note').value, qty: Math.max(1, Math.min(99, parseInt($('#f_qty').value, 10) || 1)), intro: $('#f_intro').value.trim().slice(0, 1000), memo: '', price: $('#f_price').value.trim().slice(0, 20) };
     if (!d.title) throw new Error('책 이름을 적어 주세요.');
     if (img) d.img = img;
     if (editing) await db.updateBook(editing.id, d);

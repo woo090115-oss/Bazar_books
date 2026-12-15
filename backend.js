@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(Firestore + Authentication) 또는 테스트 모드(localStorage)
-import CONFIG from './config.js?v=6';
+import CONFIG from './config.js?v=7';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 export const state = { mode: 'test', error: '' };
@@ -21,7 +21,7 @@ function sampleBooks() {
     ['한국사 개념서 (예시)', '한국사', '참고서', 0, 0, '없음', 'left'],
     ['장편소설 (예시)', '일반 도서', '소설', 3, 0, '없음', 'done'],
     ['역사 교양서 (예시)', '일반 도서', '역사', 3, 0, '없음', 'left']
-  ].map((b, i) => ({ id: 's' + i, title: b[0], cat: b[1], sub: '', subj: b[2], grade: C.grades[b[3]],
+  ].map((b, i) => ({ id: 's' + i, title: b[0], cat: b[1], sub: '', subj: b[2], 
     cond: C.conds[b[4]], note: b[5], qty: i % 3 + 1, status: b[6], memo: '', img: '', created: Date.now() - i * 36e5, sample: true }));
 }
 

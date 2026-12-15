@@ -9,7 +9,7 @@
 <meta property="og:title" content="바자르 책방">
 <meta property="og:description" content="선배들이 물려준 책을 찾아보고, 내 책을 나눔 신청하세요.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="strip"><div class="wrap"><b>BAZAR</b><span>대구국제고 학생 협동조합 · 선배들이 물려준 책을 나눠요</span></div></div>
@@ -37,7 +37,7 @@
 <label>책 이름<input id="f_title" required maxlength="60"></label>
 <div class="two"><label>분류<select id="f_cat"></select></label><label id="subRow">하위 탭<select id="f_sub"></select></label></div>
 <label>종류(선택)<input id="f_subj" maxlength="20" placeholder="예: 교과서, 문제집, 소설, 역사, 에세이"></label>
-<div class="two"><label>대상 학년<select id="f_grade"></select></label><label>수량<input id="f_qty" type="number" inputmode="numeric" min="1" max="99" value="1"></label></div>
+<label>수량<input id="f_qty" type="number" inputmode="numeric" min="1" max="99" value="1"></label>
 <div class="two"><label>책 상태<select id="f_cond"></select></label><label>필기<select id="f_note"><option>없음</option><option>조금 있음</option><option>많이 있음</option></select></label></div>
 <label>이 책 가격(선택)<input id="f_price" maxlength="20" placeholder="비우면 책 상태별 가격이 적용돼요 (예: 500원, 무료)"></label>
 <label>책 소개(선택)<textarea id="f_intro" rows="6" maxlength="1000" placeholder="어떤 책인지, 누구에게 좋은지, 어디까지 풀었는지 등"></textarea></label>
@@ -51,6 +51,6 @@
 <p class="err" id="rvMsg" style="margin:0"></p>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>취소</button><button class="btn p" id="rvBtn">예약하기</button></div></form></dialog>
 
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
