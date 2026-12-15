@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=13';
-import * as db from './backend.js?v=13';
+import CONFIG from './config.js?v=14';
+import * as db from './backend.js?v=14';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,6 +48,31 @@ $('#catNav').innerHTML = `<a href="#home" data-nav="home">홈</a><a href="#apply
 
 /* ---------- 홈 ---------- */
 // 오른쪽 인기 책 목록: 찜 수가 많은 순(같으면 최근 등록 순). 나눔 완료 책은 뺌
+/* ---------- 공지 배너 (관리자가 추가·숨기기) ----------
+   meta.notice = { on: true/false, items: [{ id, text, link, show }] } */
+const noticeData = () => { const n = meta.notice || {}; return { on: n.on !== false, items: Array.isArray(n.items) ? n.items : [] }; };
+const okLink = l => !l || /^(https?:\/\/[^\s"'<>]+|#[a-z]+)$/i.test(l);
+function renderNotice() {
+  const el = $('#notice'), n = noticeData();
+  const vis = n.on ? n.items.filter(x => x.show !== false && x.text) : [];
+  el.hidden = !vis.length;
+  el.innerHTML = vis.length ? `<div class="wrap">${vis.map(x => {
+    const t = esc(x.text), ext = /^https?:/i.test(x.link || '');
+    return `<div class="nrow"><span class="npill">공지</span>${x.link ? `<a href="${esc(x.link)}" ${ext ? 'target="_blank" rel="noopener"' : ''}>${t} <small>›</small></a>` : `<span>${t}</span>`}</div>`;
+  }).join('')}</div>` : '';
+  const b = $('#bnBtn'); if (b) b.textContent = n.on ? '배너 가리기' : '배너 보이기';
+}
+function noticeAdmin() {
+  const n = noticeData();
+  return `<div class="card2" style="margin-top:0"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)"><button class="btn ${n.on ? '' : 'p'}" data-bn="1">${n.on ? '배너 전체 가리기' : '배너 다시 보이기'}</button><b>${n.on ? '배너가 학생 화면에 보여요' : '배너가 가려져 있어요 (공지는 그대로 저장돼 있어요)'}</b></div>
+  <h3>새 공지 추가</h3><div class="fm" style="max-width:560px"><label>공지 내용 (100자까지)<input id="n_text" maxlength="100" placeholder="예: 12월 23일(수) M316에서 바자르를 열어요"></label>
+  <label>눌렀을 때 갈 주소 (선택)<input id="n_link" maxlength="200" placeholder="예: #resv (입장 예약), #apply (나눔 신청), 또는 https://..."></label>
+  <p class="err" id="nMsg" style="margin:0"></p><button class="btn p" data-nadd="1" style="justify-self:start">공지 추가</button></div></div>
+  <h3 style="margin:18px 0 8px">올린 공지 <span class="small">${n.items.length}개</span></h3>
+  ${n.items.length ? n.items.map(x => `<div class="req"><div class="top"><b>${x.show === false ? '<span class="st done">숨김</span>' : '<span class="st left">보이는 중</span>'}</b><span class="small">${x.link ? esc(x.link) : '링크 없음'}</span></div>
+  <div class="fm" style="margin-top:8px"><input id="nt_${esc(x.id)}" maxlength="100" value="${esc(x.text)}" aria-label="공지 내용"><input id="nl_${esc(x.id)}" maxlength="200" value="${esc(x.link || '')}" placeholder="링크 (선택)" aria-label="링크"></div>
+  <div class="ctl" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button data-nsave="${esc(x.id)}">수정 저장</button><button data-nshow="${esc(x.id)}">${x.show === false ? '보이게' : '숨기기'}</button><button data-ndel="${esc(x.id)}">삭제</button></div></div>`).join('') : '<div class="empty">아직 올린 공지가 없어요.</div>'}`;
+}
 function popRail() {
   const top = books.filter(b => b.status !== 'done' && wn(b) > 0).sort((a, b) => wn(b) - wn(a) || (b.created || 0) - (a.created || 0)).slice(0, 10);
   return `<aside class="rail" aria-label="인기 책"><h3>인기 책 TOP ${top.length || 10} <span>찜 많은 순</span></h3>
@@ -191,7 +216,8 @@ function mineView() {
 /* ---------- 관리자: 신청 관리 ---------- */
 function adminView() {
   if (!admin) return '<div class="empty">관리자만 볼 수 있어요. 오른쪽 위 "관리자"로 로그인해 주세요.</div>';
-  const tabs = `<div class="subtabs" style="padding-top:0;margin-bottom:14px"><button data-at="req" class="${adminTab === 'req' ? 'on' : ''}">나눔 신청 <span>${requests.filter(r => r.status === 'new').length}</span></button><button data-at="resv" class="${adminTab === 'resv' ? 'on' : ''}">입장 예약 <span>${resv.length}</span></button><button data-at="qna" class="${adminTab === 'qna' ? 'on' : ''}">책 문의 <span>${qna.filter(q => !q.answer).length}</span></button><button data-at="price" class="${adminTab === 'price' ? 'on' : ''}">가격 설정</button></div>`;
+  const tabs = `<div class="subtabs" style="padding-top:0;margin-bottom:14px"><button data-at="req" class="${adminTab === 'req' ? 'on' : ''}">나눔 신청 <span>${requests.filter(r => r.status === 'new').length}</span></button><button data-at="resv" class="${adminTab === 'resv' ? 'on' : ''}">입장 예약 <span>${resv.length}</span></button><button data-at="qna" class="${adminTab === 'qna' ? 'on' : ''}">책 문의 <span>${qna.filter(q => !q.answer).length}</span></button><button data-at="notice" class="${adminTab === 'notice' ? 'on' : ''}">공지 배너 <span>${noticeData().items.filter(x => x.show !== false).length}</span></button><button data-at="price" class="${adminTab === 'price' ? 'on' : ''}">가격 설정</button></div>`;
+  if (adminTab === 'notice') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${noticeAdmin()}`;
   if (adminTab === 'qna') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${qnaAdmin()}`;
   if (adminTab === 'price') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${priceAdmin()}`;
   if (adminTab === 'resv') return `<h1 style="font-size:clamp(26px,4vw,36px);margin:0 0 12px">관리자</h1>${tabs}${resvAdmin()}`;
@@ -315,6 +341,7 @@ function render() {
   document.querySelectorAll('a[href="#resv"]').forEach(a => { a.textContent = meta.off ? '입장 안내' : '입장 예약'; });
   document.body.classList.toggle('admin', admin);
   $('#adminBtn').textContent = admin ? '관리자 나가기' : '관리자';
+  renderNotice();
   const hp = $('#hpBtn'); if (hp) hp.textContent = meta.hidePrice ? '가격 다시 보이게' : '가격 숨기기';
   const nn = requests.filter(r => r.status === 'new').length;
   $('#newN').textContent = nn ? `(새 ${nn})` : '';
@@ -330,7 +357,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
@@ -342,6 +369,30 @@ document.addEventListener('click', async e => {
   if (t.dataset.qdel) {
     if (!confirm('이 문의를 지울까요?')) return;
     try { await db.deleteQna(t.dataset.qdel); toast('문의를 지웠어요.'); } catch (err) { toast('지우지 못했어요: ' + (err.code || err.message)); }
+  }
+  if (t.dataset.bn || t.dataset.nadd || t.dataset.nsave || t.dataset.nshow || t.dataset.ndel) {
+    const n = noticeData(); let items = n.items.slice(), on = n.on, ok = '';
+    const bad = m => { const e = $('#nMsg'); if (e) e.textContent = m; else toast(m); };
+    if (t.dataset.bn) { on = !on; ok = on ? '배너를 다시 보이게 했어요.' : '배너를 가렸어요.'; }
+    else if (t.dataset.nadd) {
+      const text = $('#n_text').value.trim(), link = $('#n_link').value.trim();
+      if (text.length < 2) return bad('공지 내용을 2글자 이상 적어 주세요.');
+      if (!okLink(link)) return bad('주소는 https://로 시작하거나 #resv 같은 형식이어야 해요.');
+      items.unshift({ id: 'n' + Date.now(), text, link, show: true }); on = true; ok = '공지를 올렸어요.';
+    } else {
+      const id = t.dataset.nsave || t.dataset.nshow || t.dataset.ndel, i = items.findIndex(x => x.id === id); if (i < 0) return;
+      if (t.dataset.nsave) {
+        const text = ($('#nt_' + id).value || '').trim(), link = ($('#nl_' + id).value || '').trim();
+        if (text.length < 2) return toast('공지 내용을 2글자 이상 적어 주세요.');
+        if (!okLink(link)) return toast('주소는 https://로 시작하거나 #resv 같은 형식이어야 해요.');
+        items[i] = { ...items[i], text, link }; ok = '공지를 고쳤어요.';
+      } else if (t.dataset.nshow) { items[i] = { ...items[i], show: items[i].show === false }; ok = items[i].show ? '공지를 보이게 했어요.' : '공지를 숨겼어요.'; }
+      else {
+        if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '한 번 더 누르면 삭제'; t.style.color = 'var(--red)'; return; }
+        items.splice(i, 1); ok = '공지를 지웠어요.';
+      }
+    }
+    try { await db.setMeta({ notice: { on, items } }); toast(ok); } catch (err) { toast('저장하지 못했어요: ' + (err.code || err.message)); }
   }
   if (t.dataset.hp) {
     const hide = !meta.hidePrice;
