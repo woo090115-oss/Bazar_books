@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=15';
-import * as db from './backend.js?v=15';
+import CONFIG from './config.js?v=16';
+import * as db from './backend.js?v=16';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -269,7 +269,7 @@ function resvView() {
   <ul style="margin:12px 0 0;padding-left:20px"><li>책은 <b>한 사람당 ${esc(R.perPerson)}</b>까지 가져갈 수 있어요. 정확한 권수는 모인 책 분량에 따라 당일 입구에서 안내해요.</li><li>사람이 많으면 입구에서 잠깐 기다릴 수 있어요.</li></ul></div>`;
   const mine = myResv && resv.find(x => x.id === myResv.id);
   const myBox = myResv ? (mine
-    ? `<div class="mybox"><span class="small" style="color:inherit">내 예약</span><b>${sessLabel(mine.session)}</b><span>${esc(mine.name)} · ${mine.status === 'in' ? '입장 완료' : mine.status === 'noshow' ? '노쇼 처리됨' : '예약 확정'}</span><span class="small" style="color:inherit">시간 맞춰 와서 이름을 말해 주세요. 취소하려면 협동조합에 말해 주세요.</span></div>`
+    ? `<div class="mybox"><span class="small" style="color:inherit">내 예약</span><b>${sessLabel(mine.session)}</b><span>${esc(mine.name)} · ${mine.status === 'in' ? '입장 완료' : mine.status === 'noshow' ? '노쇼 처리됨' : '예약 확정'}</span><span class="small" style="color:inherit">시간 맞춰 와서 이름을 말해 주세요. 못 오게 되면 취소해 주세요. 다른 사람이 쓸 수 있어요.</span>${isPast(SESS.find(x => x.id === mine.session) || SESS[0]) ? '' : '<button class="btn" id="cancelMy" style="color:var(--ink);justify-self:start;margin-top:6px">예약 취소</button>'}</div>`
     : (loadedResv ? `<div class="mybox off"><b>예약이 반려되었거나 취소됐어요</b><span>다른 세션에 다시 예약할 수 있어요.</span><button class="btn" id="clearMy" style="color:var(--ink)">다시 예약하기</button></div>` : '')) : '';
   return `${adm}<div class="rhead"><h1>바자르 입장 예약</h1><p>이름만 적으면 예약돼요. 세션마다 정해진 인원만 들어가서 천천히 둘러볼 수 있어요.</p></div>
   ${myBox}
@@ -279,7 +279,7 @@ function resvView() {
   <li>세션 하나는 <b>15분 둘러보기</b>예요. 세션 사이 5분 동안 책을 다시 채워 놓아요.</li>
   <li>예약은 각 세션이 <b>시작하기 ${AUTO_MIN}분 전</b>에 열려요(협동조합이 미리 열어 둘 수도 있어요). 세션이 시작되면 그 세션 예약은 닫혀요. 늦으면 자리가 다음 사람에게 갈 수 있어요.</li>
   <li>${esc(R.freeText)} — 예약 못 한 사람도 남은 책을 볼 수 있어요.</li>
-  <li>취소·변경은 협동조합에 직접 말해 주세요. 장난 이름은 관리자가 반려해요.</li></ol>
+  <li>못 오게 되면 위 <b>'내 예약'의 '예약 취소'</b> 버튼으로 직접 취소해 주세요(예약한 그 폰에서만 돼요). 폰을 바꿨거나 안 되면 협동조합에 말해 주세요. 장난 이름은 관리자가 반려해요.</li></ol>
   <label class="agree" style="margin-top:10px"><input type="checkbox" id="resvOk" ${resvOk ? 'checked' : ''}><b>위 내용을 다 읽었어요</b></label></details>
   <p class="err" id="resvMsg"></p>
   <div class="rstate">${SESS.some(x => sessState(x) === 'open') ? `<span class="st left">예약 받는 세션 ${SESS.filter(x => sessState(x) === 'open').length}개</span>` : '<span class="st done">지금은 예약을 받는 세션이 없어요</span>'}<span class="small">세션 시작 ${AUTO_MIN}분 전에 자동으로 열려요</span><span class="small">${R.date ? esc(R.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1월 $2일')) + ' · ' : ''}세션당 ${cap}명 · 1인 ${esc(R.perPerson)}</span></div>
@@ -357,7 +357,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('#cancelMy,[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
@@ -405,6 +405,13 @@ document.addEventListener('click', async e => {
   if (t.dataset.rsv) {
     if (!resvOk) { $('#rguide').open = true; $('#resvMsg').textContent = '예약 방법을 다 읽고 "위 내용을 다 읽었어요"에 체크해 주세요.'; $('#rguide').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     resvSid = t.dataset.rsv; $('#rvTitle').textContent = `${SESS.findIndex(s => s.id === resvSid) + 1}세션 ${sessLabel(resvSid)} 예약`; $('#rvName').value = ''; $('#rvMsg').textContent = ''; $('#dlgResv').showModal();
+  }
+  if (t.id === 'cancelMy') {
+    if (!t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '정말 취소 — 한 번 더 누르기'; t.style.color = 'var(--red)'; return; }
+    const mineR = myResv && resv.find(x => x.id === myResv.id); if (!mineR) return;
+    t.disabled = true;
+    try { await db.cancelResv(mineR); myResv = null; save('bz_myresv', null); toast('예약을 취소했어요.'); render(); }
+    catch (err) { t.disabled = false; toast('취소하지 못했어요. 협동조합에 말해 주세요. (' + (err.code || err.message) + ')'); }
   }
   if (t.id === 'clearMy') { myResv = null; save('bz_myresv', null); render(); }
   if (t.id === 'toggleOff') {

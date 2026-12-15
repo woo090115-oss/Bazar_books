@@ -1,5 +1,5 @@
 // 데이터 저장소: Firebase(Firestore + Authentication) 또는 테스트 모드(localStorage)
-import CONFIG from './config.js?v=15';
+import CONFIG from './config.js?v=16';
 
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
 export const state = { mode: 'test', error: '' };
@@ -127,7 +127,8 @@ export async function deleteQna(id) {
 /* ---------- 관리자 로그인 ---------- */
 export function onAuth(cb) {
   if (!fb) { cb(tAdmin()); T.auth.add(cb); return; }
-  fb.au.onAuthStateChanged(fb.auth, u => cb(!!u && isAdminEmail(u.email), u));
+  // 학생은 이름 없는 익명 로그인으로 들어가요(예약 본인 취소용). 막혀 있어도 사이트는 그대로 동작해요.
+  fb.au.onAuthStateChanged(fb.auth, u => { if (!u && fb.au.signInAnonymously) fb.au.signInAnonymously(fb.auth).catch(() => {}); cb(!!u && isAdminEmail(u.email), u); });
 }
 export async function login(email, pw) {
   if (!fb) {
@@ -175,19 +176,31 @@ export async function reserve(name, sid, cap, admin) {
     return id;
   }
   const { fs, db } = fb;
+  if (!admin && !fb.auth.currentUser && fb.au.signInAnonymously) { try { await fb.au.signInAnonymously(fb.auth); } catch (e) {} }
+  const uid = !admin && fb.auth.currentUser ? fb.auth.currentUser.uid : '';
   return fs.runTransaction(db, async tx => {
     const sref = fs.doc(db, 'bz_slots', sid), snap = await tx.get(sref);
     const n = snap.exists() ? snap.data().n : 0;
     if (!admin && n >= cap) throw new Error('FULL');
     const rref = fs.doc(fs.collection(db, 'bz_resv'));
     tx.set(sref, { n: n + 1, last: rref.id });
-    tx.set(rref, { name, session: sid, status: 'ok', created: fs.serverTimestamp() });
+    tx.set(rref, { name, session: sid, status: 'ok', created: fs.serverTimestamp(), ...(uid ? { uid } : {}) });
     return rref.id;
   });
 }
 export async function updateResv(id, d) {
   if (!fb) { tSet('resv', tGet('resv').map(r => r.id === id ? { ...r, ...d } : r)); return; }
   await fb.fs.updateDoc(fb.fs.doc(fb.db, 'bz_resv', id), d);
+}
+// 예약자 본인 취소 — 자리 수도 하나 줄임 (예약할 때 로그인해 둔 같은 기기에서만 됨)
+export async function cancelResv(r) {
+  if (!fb) { tSet('resv', tGet('resv').filter(x => x.id !== r.id)); return; }
+  const { fs, db } = fb;
+  await fs.runTransaction(db, async tx => {
+    const sref = fs.doc(db, 'bz_slots', r.session), snap = await tx.get(sref);
+    if (snap.exists() && snap.data().n > 0) tx.update(sref, { n: snap.data().n - 1, cx: r.id });
+    tx.delete(fs.doc(db, 'bz_resv', r.id));
+  });
 }
 // 반려(삭제) — 자리 수도 하나 줄임
 export async function rejectResv(r) {
