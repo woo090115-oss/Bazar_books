@@ -163,7 +163,8 @@ let myResv = load('bz_myresv', null), resvOk = load('bz_resv_ok', false), resvSi
 
 function resvView() {
   const cap = meta.cap || R.defaultCap;
-  if (meta.off) return `<div class="rhead"><h1>바자르 입장 안내</h1></div>
+  const adm = admin ? `<div class="admquick"><b>관리자</b><button class="btn ${meta.off ? 'p' : ''}" id="toggleOff">${meta.off ? '예약 기능 다시 켜기' : '예약 기능 끄기'}</button>${meta.off ? '' : `<button class="btn ${meta.open ? '' : 'p'}" id="toggleOpen">${meta.open ? '예약 닫기' : '예약 열기'}</button>`}<a class="btn" href="#admin" data-at="resv" style="display:flex;align-items:center">예약 명단 관리</a></div>` : '';
+  if (meta.off) return `${adm}<div class="rhead"><h1>바자르 입장 안내</h1></div>
   <div class="offbox"><b>예약 없이 입장 가능합니다</b><span>운영 시간 안에 편하게 들어와서 책을 둘러보세요.</span></div>
   <div class="card2"><h3>운영 시간</h3><p style="margin:0">${R.date ? esc(R.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1월 $2일')) + ' · ' : ''}${esc(SESS[0].a)}–12:10 · 장소 ${esc(CONFIG.place)}</p>
   <p class="small" style="margin:6px 0 0">${esc(R.breakText)}</p>
@@ -172,7 +173,7 @@ function resvView() {
   const myBox = myResv ? (mine
     ? `<div class="mybox"><span class="small" style="color:inherit">내 예약</span><b>${sessLabel(mine.session)}</b><span>${esc(mine.name)} · ${mine.status === 'in' ? '입장 완료' : mine.status === 'noshow' ? '노쇼 처리됨' : '예약 확정'}</span><span class="small" style="color:inherit">시간 맞춰 와서 이름을 말해 주세요. 취소하려면 협동조합에 말해 주세요.</span></div>`
     : (loadedResv ? `<div class="mybox off"><b>예약이 반려되었거나 취소됐어요</b><span>다른 세션에 다시 예약할 수 있어요.</span><button class="btn" id="clearMy" style="color:var(--ink)">다시 예약하기</button></div>` : '')) : '';
-  return `<div class="rhead"><h1>바자르 입장 예약</h1><p>이름만 적으면 예약돼요. 세션마다 정해진 인원만 들어가서 천천히 둘러볼 수 있어요.</p></div>
+  return `${adm}<div class="rhead"><h1>바자르 입장 예약</h1><p>이름만 적으면 예약돼요. 세션마다 정해진 인원만 들어가서 천천히 둘러볼 수 있어요.</p></div>
   ${myBox}
   <details class="rguide" id="rguide" ${resvOk ? '' : 'open'}><summary>예약 방법과 규칙 ${resvOk ? '(확인함)' : '<b style="color:var(--red)">꼭 읽어 주세요</b>'}</summary>
   <ol><li><b>한 사람당 한 세션</b>만 예약할 수 있어요. 이름은 <b>실제 이름 그대로</b> 적어 주세요. 입구에서 이름으로 확인해요.</li>
