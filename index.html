@@ -16,12 +16,12 @@
 <header>
  <div class="wrap hd">
   <a class="logo" href="#home"><span id="logoName">바자르 책방</span><small>가칭</small></a>
-  <form class="sch" id="schForm" role="search"><input id="q" placeholder="책 이름, 과목, 출판사로 찾기" aria-label="책 검색"><button>검색</button></form>
+  <form class="sch" id="schForm" role="search"><input id="q" placeholder="책 이름, 과목으로 찾기" aria-label="책 검색"><button>검색</button></form>
   <div class="hdr"><a class="btn give" href="#apply">책 나눔 신청</a><a class="btn" href="#wish" style="display:flex;align-items:center">찜 <span id="wishN" style="margin-left:4px;color:var(--blue)">0</span></a><button class="btn" id="adminBtn">관리자</button></div>
  </div>
  <div class="wrap"><nav class="cat" id="catNav"></nav></div>
 </header>
-<div class="adminbar"><div class="wrap"><b>관리자 모드</b><span class="mode" id="modeTag"></span><a class="btn p" href="#admin" style="display:flex;align-items:center">나눔 신청 관리 <span id="newN" style="margin-left:6px"></span></a><button class="btn" id="addBook">+ 책 등록</button><button class="btn" id="clearSample">예시 책 지우기</button></div></div>
+<div class="adminbar"><div class="wrap"><b>관리자 모드</b><span class="mode" id="modeTag"></span><a class="btn p" href="#admin" style="display:flex;align-items:center">신청·예약 관리 <span id="newN" style="margin-left:6px"></span></a><button class="btn" id="addBook">+ 책 등록</button><button class="btn" id="clearSample">예시 책 지우기</button></div></div>
 
 <main class="wrap" id="app"><p class="small">불러오는 중…</p></main>
 
@@ -35,13 +35,20 @@
 
 <dialog id="dlgBook"><form class="fm" id="bookForm"><h3 id="bookTitle">책 등록</h3>
 <label>책 이름<input id="f_title" required maxlength="60"></label>
-<div class="two"><label>분류<select id="f_cat"></select></label><label>과목<input id="f_subj" maxlength="20" placeholder="예: 수학"></label></div>
-<div class="two"><label>출판사<input id="f_pub" maxlength="20"></label><label>대상 학년<select id="f_grade"></select></label></div>
+<div class="two"><label>분류<select id="f_cat"></select></label><label id="subRow">하위 탭<select id="f_sub"></select></label></div>
+<label>종류(선택)<input id="f_subj" maxlength="20" placeholder="예: 교과서, 문제집, 참고서, 소설, 시집"></label>
+<div class="two"><label>대상 학년<select id="f_grade"></select></label><label>수량<input id="f_qty" type="number" inputmode="numeric" min="1" max="99" value="1"></label></div>
 <div class="two"><label>책 상태<select id="f_cond"></select></label><label>필기<select id="f_note"><option>없음</option><option>조금 있음</option><option>많이 있음</option></select></label></div>
 <label>메모(선택)<textarea id="f_memo" rows="2" maxlength="120"></textarea></label>
 <label>표지 사진(선택)<input type="file" id="f_img" accept="image/*"></label>
 <p class="err" id="bookMsg" style="margin:0"></p>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>취소</button><button class="btn p" id="bookSave">저장</button></div></form></dialog>
+
+<dialog id="dlgResv"><form class="fm" id="resvForm"><h3 id="rvTitle">예약</h3>
+<label>이름 (실제 이름 그대로)<input id="rvName" maxlength="10" autocomplete="name" placeholder="예: 홍길동"></label>
+<p class="small" style="margin:0">입구에서 이 이름으로 확인해요. 한 사람당 한 세션만 예약할 수 있어요.</p>
+<p class="err" id="rvMsg" style="margin:0"></p>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>취소</button><button class="btn p" id="rvBtn">예약하기</button></div></form></dialog>
 
 <script type="module" src="app.js"></script>
 </body>

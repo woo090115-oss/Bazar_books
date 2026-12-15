@@ -14,21 +14,22 @@ const isAdminEmail = e => !!e && CONFIG.adminEmails.map(x => x.toLowerCase()).in
 function sampleBooks() {
   const C = CONFIG;
   return [
-    ['수학 개념서 (예시)', 0, '수학', 0, 0, '없음', 'left'],
-    ['수능특강 국어 (예시)', 1, '국어', 2, 1, '조금 있음', 'left'],
-    ['영어 독해 문제집 (예시)', 0, '영어', 1, 2, '많이 있음', 'hold'],
-    ['통합사회 교과서 (예시)', 2, '사회', 0, 1, '조금 있음', 'left'],
-    ['장편소설 (예시)', 3, '문학', 3, 0, '없음', 'done'],
-    ['English Novel (예시)', 5, '영어', 3, 0, '없음', 'left']
-  ].map((b, i) => ({ id: 's' + i, title: b[0], cat: C.cats[b[1]], subj: b[2], pub: '예시출판', grade: C.grades[b[3]],
-    cond: C.conds[b[4]], note: b[5], status: b[6], memo: '', img: '', created: Date.now() - i * 36e5, sample: true }));
+    ['수학 개념서 (예시)', '수학', '문제집', 0, 0, '없음', 'left'],
+    ['국어 문학 문제집 (예시)', '국어', '문제집', 2, 1, '조금 있음', 'left'],
+    ['영어 독해 문제집 (예시)', '영어', '문제집', 1, 2, '많이 있음', 'hold'],
+    ['통합과학 교과서 (예시)', '통합과학', '교과서', 0, 1, '조금 있음', 'left'],
+    ['한국사 개념서 (예시)', '한국사', '참고서', 0, 0, '없음', 'left'],
+    ['장편소설 (예시)', '문학 도서', '소설', 3, 0, '없음', 'done'],
+    ['역사 교양서 (예시)', '역사 도서', '교양', 3, 0, '없음', 'left']
+  ].map((b, i) => ({ id: 's' + i, title: b[0], cat: b[1], sub: '', subj: b[2], grade: C.grades[b[3]],
+    cond: C.conds[b[4]], note: b[5], qty: i % 3 + 1, status: b[6], memo: '', img: '', created: Date.now() - i * 36e5, sample: true }));
 }
 
 /* ---------- 테스트 모드 저장소 ---------- */
-const T = { subs: { books: new Set(), requests: new Set() }, auth: new Set() };
+const T = { subs: { books: new Set(), requests: new Set(), resv: new Set(), meta: new Set() }, auth: new Set() };
 const M = {};
-const tGet = k => M[k] || (M[k] = load('bz_t_' + k, []));
-const tSet = (k, v) => { M[k] = v; save('bz_t_' + k, v); T.subs[k].forEach(cb => cb(v)); };
+const tGet = k => M[k] || (M[k] = load('bz_t3_' + k, k === 'meta' ? { open: false, cap: CONFIG.resv.defaultCap } : []));
+const tSet = (k, v) => { M[k] = v; save('bz_t3_' + k, v); T.subs[k].forEach(cb => cb(v)); };
 const tAdmin = () => { try { return sessionStorage.getItem('bz_t_admin') === '1'; } catch (e) { return false; } };
 
 export async function init() {
@@ -44,7 +45,7 @@ export async function init() {
     state.mode = 'test'; state.error = 'Firebase 연결 실패: ' + (e.message || e); seed();
   }
 }
-function seed() { if (load('bz_t_books', null) === null) { M.books = sampleBooks(); save('bz_t_books', M.books); } }
+function seed() { if (load('bz_t3_books', null) === null) { M.books = sampleBooks(); save('bz_t3_books', M.books); } }
 
 /* ---------- 책 (누구나 읽기, 관리자만 쓰기) ---------- */
 export function watchBooks(cb, onErr) {
@@ -107,4 +108,67 @@ export async function login(email, pw) {
 export async function logout() {
   if (!fb) { try { sessionStorage.removeItem('bz_t_admin'); } catch (e) {} T.auth.forEach(cb => cb(false)); return; }
   await fb.au.signOut(fb.auth);
+}
+
+/* ---------- 바자르 입장 예약 ----------
+   bz_meta/main : { open, cap }  — 관리자만 수정
+   bz_slots/{세션id} : { n, last } — 세션별 예약 수 (정원 확인용)
+   bz_resv/{id} : { name, session, status, created } — 이름은 누구나 읽음(화면엔 가운데를 가림) */
+export function watchMeta(cb) {
+  if (!fb) { cb(tGet('meta')); T.subs.meta.add(cb); return; }
+  fb.fs.onSnapshot(fb.fs.doc(fb.db, 'bz_meta', 'main'),
+    d => cb(d.exists() ? d.data() : { open: false, cap: CONFIG.resv.defaultCap }),
+    () => cb({ open: false, cap: CONFIG.resv.defaultCap }));
+}
+export async function setMeta(d) {
+  if (!fb) { tSet('meta', { ...tGet('meta'), ...d }); return; }
+  await fb.fs.setDoc(fb.fs.doc(fb.db, 'bz_meta', 'main'), d, { merge: true });
+}
+export function watchResv(cb, onErr) {
+  if (!fb) { cb(tGet('resv')); T.subs.resv.add(cb); return; }
+  const { fs, db } = fb;
+  fs.onSnapshot(fs.query(fs.collection(db, 'bz_resv'), fs.orderBy('created', 'asc')),
+    s => cb(s.docs.map(d => { const x = d.data({ serverTimestamps: 'estimate' }); return { ...x, id: d.id, created: ms(x.created) }; })),
+    e => onErr && onErr(e));
+}
+// 예약하기. admin이면 정원을 넘겨도 됨(현장 추가). 성공하면 예약 id를 돌려줌
+export async function reserve(name, sid, cap, admin) {
+  if (!fb) {
+    const all = tGet('resv'), n = all.filter(r => r.session === sid).length;
+    if (!admin && n >= cap) throw new Error('FULL');
+    const id = 'v' + Date.now();
+    tSet('resv', [...all, { id, name, session: sid, status: 'ok', created: Date.now() }]);
+    return id;
+  }
+  const { fs, db } = fb;
+  return fs.runTransaction(db, async tx => {
+    const sref = fs.doc(db, 'bz_slots', sid), snap = await tx.get(sref);
+    const n = snap.exists() ? snap.data().n : 0;
+    if (!admin && n >= cap) throw new Error('FULL');
+    const rref = fs.doc(fs.collection(db, 'bz_resv'));
+    tx.set(sref, { n: n + 1, last: rref.id });
+    tx.set(rref, { name, session: sid, status: 'ok', created: fs.serverTimestamp() });
+    return rref.id;
+  });
+}
+export async function updateResv(id, d) {
+  if (!fb) { tSet('resv', tGet('resv').map(r => r.id === id ? { ...r, ...d } : r)); return; }
+  await fb.fs.updateDoc(fb.fs.doc(fb.db, 'bz_resv', id), d);
+}
+// 반려(삭제) — 자리 수도 하나 줄임
+export async function rejectResv(r) {
+  if (!fb) { tSet('resv', tGet('resv').filter(x => x.id !== r.id)); return; }
+  const { fs, db } = fb;
+  await fs.runTransaction(db, async tx => {
+    const sref = fs.doc(db, 'bz_slots', r.session), snap = await tx.get(sref);
+    if (snap.exists()) tx.update(sref, { n: Math.max(0, snap.data().n - 1) });
+    tx.delete(fs.doc(db, 'bz_resv', r.id));
+  });
+}
+export async function resetResv(list, sessionIds) {
+  if (!fb) { tSet('resv', []); return; }
+  const { fs, db } = fb, b = fs.writeBatch(db);
+  list.forEach(r => b.delete(fs.doc(db, 'bz_resv', r.id)));
+  sessionIds.forEach(id => b.delete(fs.doc(db, 'bz_slots', id)));
+  await b.commit();
 }

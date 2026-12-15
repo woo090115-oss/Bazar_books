@@ -23,6 +23,46 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- 바자르 입장 예약 ----------
+    function meta() { return get(/databases/$(database)/documents/bz_meta/main).data; }
+    function resvAfter(id) { return getAfter(/databases/$(database)/documents/bz_resv/$(id)); }
+    function slotAfter(sid) { return getAfter(/databases/$(database)/documents/bz_slots/$(sid)); }
+
+    // 예약 설정(열림/닫힘, 세션당 인원): 누구나 보기, 관리자만 수정
+    match /bz_meta/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // 세션별 예약 수: 한 번에 1씩만 늘릴 수 있고, 정원(cap)을 넘을 수 없음.
+    // 늘릴 때는 같은 세션의 예약 문서(last)가 함께 만들어져야 함.
+    function slotOk(sid) {
+      return request.resource.data.keys().hasOnly(['n', 'last'])
+        && meta().open == true
+        && meta().get('off', false) == false
+        && request.resource.data.n <= meta().cap
+        && resvAfter(request.resource.data.last).data.session == sid;
+    }
+    match /bz_slots/{sid} {
+      allow read: if true;
+      allow create: if isAdmin() || (slotOk(sid) && request.resource.data.n == 1);
+      allow update: if isAdmin() || (slotOk(sid) && request.resource.data.n == resource.data.n + 1);
+      allow delete: if isAdmin();
+    }
+
+    // 예약: 누구나 이름만 적어 예약(자리 수 증가와 함께), 수정·반려는 관리자만
+    match /bz_resv/{rid} {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['name', 'session', 'status', 'created'])
+        && str(request.resource.data.name, 2, 10)
+        && str(request.resource.data.session, 1, 10)
+        && request.resource.data.status == 'ok'
+        && request.resource.data.created == request.time
+        && slotAfter(request.resource.data.session).data.last == rid);
+      allow update, delete: if isAdmin();
+    }
+
     // 나눔 신청: 누구나 보내기만 가능, 보기·수정·삭제는 관리자만
     match /bz_requests/{id} {
       allow create: if request.resource.data.keys().hasOnly(['name', 'phone', 'grade', 'books', 'memo', 'agree', 'status', 'created'])
