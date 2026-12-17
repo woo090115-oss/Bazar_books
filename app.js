@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=22';
-import * as db from './backend.js?v=22';
+import CONFIG from './config.js?v=23';
+import * as db from './backend.js?v=23';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -294,7 +294,7 @@ function resvView() {
   <div class="rstate">${SESS.some(x => sessState(x) === 'open') ? `<span class="st left">예약 받는 세션 ${SESS.filter(x => sessState(x) === 'open').length}개</span>` : '<span class="st done">지금은 예약을 받는 세션이 없어요</span>'}<span class="small">세션 시작 ${AUTO_MIN}분 전에 자동으로 열려요</span><span class="small">${R.date ? esc(R.date.replace(/^\d{4}-0?(\d+)-0?(\d+)$/, '$1월 $2일')) + ' · ' : ''}세션당 ${cap}명 · 1인 ${esc(R.perPerson)}</span></div>
   <div class="sgrid">${SESS.map((x, i) => {
     const n = cntOf(x.id), past = isPast(x), full = n >= cap, ss = sessState(x);
-    const brk = i > 0 && toMin(x.a) - toMin(SESS[i - 1].b) > 10 ? `<div class="sbreak">${esc(R.breakText)}</div>` : '';
+    const brk = (i === 0 ? '<div class="stime">1타임</div>' : '') + (i > 0 && toMin(x.a) - toMin(SESS[i - 1].b) > 10 ? `<div class="sbreak">${esc(R.breakText)}</div><div class="stime">${SESS.slice(0, i + 1).filter((y, k) => k > 0 && toMin(y.a) - toMin(SESS[k - 1].b) > 10).length + 1}타임</div>` : '');
     const btn = past ? '<button class="btn" disabled>지난 세션</button>' : full ? '<button class="btn" disabled>마감</button>' : ss === 'closed' ? '<button class="btn" disabled>예약 닫힘</button>' : ss === 'before' ? `<button class="btn" disabled>${openAtTxt(x) ? openAtTxt(x) + '에 열려요' : '예약 전'}</button>` : myResv && mine ? '<button class="btn" disabled>예약 완료</button>' : `<button class="btn p" data-rsv="${x.id}">예약하기</button>`;
     return `${brk}<div class="scard ${past ? 'past' : ''} ${myResv && mine && mine.session === x.id ? 'me' : ''}"><div class="stime"><b>${i + 1}세션</b>${x.a}–${x.b}</div>
     <div class="seats">${Array.from({ length: cap }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</div>

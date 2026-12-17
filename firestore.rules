@@ -49,10 +49,10 @@ service cloud.firestore {
     }
 
     // ---------- 바자르 입장 예약 ----------
-    // 예약 설정 문서(bz_meta/main)가 아직 없어도 동작하게 기본값을 둠 (정원 기본값은 config.js defaultCap과 같아야 해요)
+    // 예약 설정 문서(bz_meta/main)가 아직 없어도 동작하게 기본값을 둠 (정원 기본값(5)은 config.js defaultCap과 같아야 해요)
     function mpath() { return /databases/$(database)/documents/bz_meta/main; }
     function mOff() { return exists(mpath()) && get(mpath()).data.get('off', false) == true; }
-    function mCap() { return exists(mpath()) ? get(mpath()).data.get('cap', 10) : 10; }
+    function mCap() { return exists(mpath()) ? get(mpath()).data.get('cap', 5) : 5; }
     // 세션별 상태: 'auto'(기본, 시작 5분 전 자동) / 'open'(관리자가 열음) / 'closed'(관리자가 닫음)
     // ※ 자동 오픈 시각과 시작 후 마감은 화면(app.js)에서만 지켜져요. 서버는 '닫음'과 '기능 끄기', 정원만 막아요.
     function mMode(sid) { return exists(mpath()) ? get(mpath()).data.get('sess', {}).get(sid, 'auto') : 'auto'; }
