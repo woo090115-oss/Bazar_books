@@ -233,3 +233,4 @@ dialog h3{margin:0 0 14px}
 
 .stgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.stbox{border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:2px}.stbox b{font-size:24px}
 .stime{grid-column:1/-1;font-weight:800;font-size:18px;margin:6px 0 -4px}
+.schedtxt{display:block;margin-top:4px}.schedf{display:grid;gap:8px;margin-top:8px;padding:12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);flex-basis:100%;width:100%}.schedf label{display:grid;gap:4px;font-size:14px}.schedf input{min-height:42px;border:1px solid var(--line);border-radius:4px;padding:0 8px;background:var(--bg);color:var(--ink)}

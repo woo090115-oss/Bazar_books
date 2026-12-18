@@ -1,5 +1,5 @@
-import CONFIG from './config.js?v=23';
-import * as db from './backend.js?v=23';
+import CONFIG from './config.js?v=25';
+import * as db from './backend.js?v=25';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -176,7 +176,7 @@ function rowsHTML() {
   <button type="button" class="x" data-rmrow="${i}" aria-label="이 책 빼기" ${rows.length === 1 ? 'disabled' : ''}>×</button>
   <label class="wide">책 설명 <b class="req-m">필수</b><textarea class="r_desc" rows="3" maxlength="300" placeholder="어떤 책인지, 상태가 어떤지 자세히 적어 주세요. (예: 2025년 개정판, 겉표지 모서리가 접혔어요, 낙서 없음)" style="${INP}">${esc(r.desc)}</textarea></label>
   <label class="wide r_how_w" ${r.note === '없음' ? 'hidden' : ''}>얼마나 풀었는지·필기했는지 <b class="req-m">필기가 있으면 필수</b><input class="r_how" maxlength="80" value="${esc(r.how)}" placeholder="예: 1~3단원만 풀었고 나머지는 새 것 / 형광펜 밑줄 조금" style="${INP}"></label>
-  <div class="wide pic"><span>책 사진 <b class="req-m">필수</b></span><div class="picrow"><label class="btn picbtn">${r.img ? '사진 다시 고르기' : '사진 올리기'}<input type="file" class="r_img" accept="image/*" hidden></label><span class="small">표지가 보이게 찍어 주세요. 필기가 있으면 필기한 쪽도 같이 보이면 좋아요.</span></div>${r.img ? `<img class="r_prev" src="${esc(r.img)}" alt="올린 책 사진">` : ''}</div></div>`).join('');
+  <div class="wide pic"><span>책 사진 <span class="small">(선택)</span></span><div class="picrow"><label class="btn picbtn">${r.img ? '사진 다시 고르기' : '사진 올리기'}<input type="file" class="r_img" accept="image/*" hidden></label><span class="small">표지가 보이게 찍어 주세요. 필기가 있으면 필기한 쪽도 같이 보이면 좋아요.</span></div>${r.img ? `<img class="r_prev" src="${esc(r.img)}" alt="올린 책 사진">` : ''}</div></div>`).join('');
 }
 function catOpts(cat, sub) {
   return CONFIG.cats.map(c => SUBS[c] ? `<optgroup label="${esc(c)}">${SUBS[c].map(s => `<option value="${esc(c + '|' + s)}" ${c === cat && s === sub ? 'selected' : ''}>${esc(c)} › ${esc(s)}</option>`).join('')}</optgroup>` : `<option value="${esc(c + '|')}" ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('');
@@ -204,7 +204,7 @@ const GENERIC = ['문제집', '참고서', '교과서', '책', '소설', '개념
 function apply() {
   if (applied) return `<div class="page"><div class="ok"><b>나눔 신청이 접수됐어요</b><p>협동조합에서 적어 주신 번호로 연락드리고 책을 가지러 갈게요. 고마워요!</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><a class="btn p" href="#mine" style="display:flex;align-items:center">내 신청 보기</a><button class="btn" id="again">다른 책도 신청하기</button></div></div></div>`;
   return `<div class="page"><h1>책 나눔 신청</h1><p class="small" style="margin:0">다 본 책을 적어 주시면 협동조합이 연락드리고 직접 가지러 가요.</p>
-  <div class="box" style="margin:12px 0 0"><b>신청하려면 책마다 아래가 꼭 필요해요. 빠지면 신청이 되지 않아요.</b><ol style="margin:6px 0 0;padding-left:20px"><li><b>정확한 책 이름</b> (표지에 적힌 이름 그대로)</li><li><b>책 설명</b> (어떤 책인지, 상태가 어떤지)</li><li>풀거나 필기한 책이면 <b>얼마나 풀었는지</b></li><li><b>책 사진</b> 1장</li></ol></div>
+  <div class="box" style="margin:12px 0 0"><b>신청하려면 책마다 아래가 꼭 필요해요. 빠지면 신청이 되지 않아요.</b><ol style="margin:6px 0 0;padding-left:20px"><li><b>정확한 책 이름</b> (표지에 적힌 이름 그대로)</li><li><b>책 설명</b> (어떤 책인지, 상태가 어떤지)</li><li>풀거나 필기한 책이면 <b>얼마나 풀었는지</b></li></ol><p class="small" style="margin:6px 0 0">책 사진은 선택이에요. 올려 주면 책 상태를 확인하기 쉬워요.</p></div>
   <form id="applyForm" novalidate>
   <div class="card2"><h3>연락처</h3><div class="fm"><div class="two"><label>이름<input id="a_name" maxlength="20" autocomplete="name"></label><label>학년·반 (선택)<input id="a_grade" maxlength="20" placeholder="예: 2학년 3반"></label></div>
   <label>전화번호<input id="a_phone" type="tel" inputmode="numeric" maxlength="13" placeholder="010-0000-0000" autocomplete="tel"></label></div></div>
@@ -254,18 +254,28 @@ const mask = n => { n = String(n || ''); return n.length <= 1 ? n : n.length ===
 const cntOf = id => resv.filter(x => x.session === id).length;
 const AUTO_MIN = R.autoOpenMin ?? 5;
 const sessMode = s => (meta.sess && meta.sess[s.id]) || 'auto';
-const MODE_TXT = { auto: '자동', open: '열기', closed: '닫기' };
+const MODE_TXT = { auto: '자동', open: '열기', closed: '닫기', time: '시간 지정' };
+/* '시간 지정': 관리자가 날짜·시각을 정해 두면 그때 열리고 그때 닫힘. meta.sched[세션id] = { o: 열리는 때(ms), c: 닫히는 때(ms, 0이면 세션 시작 때) } */
+let schedEdit = null;
+const pad2 = n => String(n).padStart(2, '0');
+const fmtDT = ms => { const d = new Date(ms); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${pad2(d.getMinutes())}`; };
+const toInput = ms => { if (!ms) return ''; const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const fromInput = v => { if (!v) return 0; const t = new Date(v).getTime(); return isNaN(t) ? NaN : t; };
+const schedOf = s => { const v = (meta.sched && meta.sched[s.id]) || {}, st = sessStart(s); return { o: v.o || (st ? st.getTime() - AUTO_MIN * 60000 : 0), c: v.c || (st ? st.getTime() : 0) }; };
 // 'open' 예약 받는 중 / 'before' 아직 안 열림(자동) / 'closed' 관리자가 닫음·기능 꺼짐 / 'past' 세션 시작함
 const sessState = s => {
   const st = sessStart(s), now = Date.now(), mode = sessMode(s);
   if (meta.off || mode === 'closed') return st && now >= st.getTime() ? 'past' : 'closed';
   if (st && now >= st.getTime()) return 'past';
   if (mode === 'open') return 'open';
+  if (mode === 'time') { const { o, c } = schedOf(s); return now < o ? 'before' : c && now >= c ? 'closed' : 'open'; }
   if (!st) return 'before';
   return now >= st.getTime() - AUTO_MIN * 60000 ? 'open' : 'before';
 };
-const openAtTxt = s => { const st = sessStart(s); if (!st) return ''; const d = new Date(st.getTime() - AUTO_MIN * 60000); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
-const modeBtns = s => `<span class="smode" role="group" aria-label="예약 열기 설정">${['auto', 'open', 'closed'].map(m => `<button data-sm="${esc(s.id)}|${m}" class="${sessMode(s) === m ? 'on' : ''}">${MODE_TXT[m]}</button>`).join('')}</span>`;
+const openAtTxt = s => { if (sessMode(s) === 'time') return fmtDT(schedOf(s).o); const st = sessStart(s); if (!st) return ''; const d = new Date(st.getTime() - AUTO_MIN * 60000); return d.toDateString() === new Date().toDateString() ? `${d.getHours()}:${pad2(d.getMinutes())}` : fmtDT(d.getTime()); };
+const schedForm = sid => { const x = SESS.find(v => v.id === sid), d = x ? schedOf(x) : { o: 0, c: 0 }, v = x && meta.sched && meta.sched[sid];
+  return `<div class="schedf"><b>${sid === '*' ? '모든 세션' : sessLabel(sid) + ' 세션'} 예약 시간 정하기</b><label>열리는 때<input type="datetime-local" id="schO" value="${toInput(sid === '*' ? 0 : d.o)}"></label><label>닫히는 때 <span class="small">(비우면 세션 시작할 때)</span><input type="datetime-local" id="schC" value="${toInput(sid === '*' || !(v && v.c) ? 0 : d.c)}"></label><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn p" data-sched="${esc(sid)}">저장</button><button class="btn" data-schedx="1">취소</button></div></div>`; };
+const modeBtns = s => `<span class="smode" role="group" aria-label="예약 열기 설정">${['auto', 'open', 'closed', 'time'].map(m => `<button data-sm="${esc(s.id)}|${m}" class="${sessMode(s) === m ? 'on' : ''}">${MODE_TXT[m]}</button>`).join('')}</span>${sessMode(s) === 'time' ? `<span class="small schedtxt">열림 ${fmtDT(schedOf(s).o)} · 닫힘 ${fmtDT(schedOf(s).c)}</span>` : sessMode(s) === 'auto' && sessStart(s) ? `<span class="small schedtxt">자동: ${fmtDT(schedOf(s).o)}에 열림</span>` : ''}${schedEdit === s.id ? schedForm(s.id) : ''}`;
 let myResv = load('bz_myresv', null), resvOk = load('bz_resv_ok', false), resvSid = null;
 
 function resvView() {
@@ -388,10 +398,10 @@ function resvAdmin() {
   <p class="small" style="margin:6px 0 0">이미 받은 예약 ${resv.length}명은 지워지지 않고 남아 있어요. 다시 켜면 그대로 보여요.</p></div>`;
   return `<div class="card2" style="margin-top:0"><div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)">${offBtn}<span class="small">사람이 적으면 끄세요. 끄면 예약 없이 입장하는 안내로 바뀌어요.</span></div><div class="ctl" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
   <b>모든 세션 한 번에</b>
-  <button class="btn" data-sm="*|auto">전체 자동</button><button class="btn p" data-sm="*|open">전체 열기</button><button class="btn" data-sm="*|closed">전체 닫기</button>
+  <button class="btn" data-sm="*|auto">전체 자동</button><button class="btn p" data-sm="*|open">전체 열기</button><button class="btn" data-sm="*|closed">전체 닫기</button><button class="btn" data-sm="*|time">전체 시간 지정</button>${schedEdit === '*' ? schedForm('*') : ''}
   <label style="display:flex;gap:6px;align-items:center;font-size:14px">세션당 인원 <input id="capIn" type="number" min="1" max="60" value="${cap}" style="width:76px;min-height:40px;border:1px solid var(--line);border-radius:4px;padding:0 8px;background:var(--bg)"></label><button class="btn" id="capSave">저장</button>
   <span class="small">총 ${resv.length}명 예약</span><button class="btn" id="resetResv" style="margin-left:auto">예약 전체 지우기</button></div>
-  <p class="small" style="margin:8px 0 0"><b>자동</b> = 세션 시작 ${AUTO_MIN}분 전에 열리고 시작하면 닫혀요. <b>열기</b> = 시작 전까지 지금부터 받아요. <b>닫기</b> = 받지 않아요. 세션이 시작되면 어떤 설정이어도 닫혀요. 현장 추가는 정원을 넘겨도 들어가요.</p></div>
+  <p class="small" style="margin:8px 0 0"><b>자동</b> = 세션 시작 ${AUTO_MIN}분 전에 열리고 시작하면 닫혀요. <b>열기</b> = 시작 전까지 지금부터 받아요. <b>닫기</b> = 받지 않아요. <b>시간 지정</b> = 정한 날짜·시각에 열리고, 정한 때(비우면 세션 시작)에 닫혀요. 세션이 시작되면 어떤 설정이어도 닫혀요. 현장 추가는 정원을 넘겨도 들어가요.</p></div>
   ${SESS.map((x, i) => { const l = resv.filter(r => r.session === x.id); return `<div class="req" style="margin-top:12px"><div class="top"><b>${i + 1}세션 ${x.a}–${x.b}</b>${modeBtns(x)}<span class="st ${sessState(x) === 'open' ? 'left' : 'done'}">${{ open: '받는 중', before: '자동 대기', closed: '닫힘', past: '지난 세션' }[sessState(x)]}</span><span class="small">${l.length}/${cap}명 · 입장 ${l.filter(r => r.status === 'in').length} · 노쇼 ${l.filter(r => r.status === 'noshow').length}</span></div>
   ${l.length ? `<table><tr><th>이름</th><th>예약 시각</th><th>상태</th><th></th></tr>${l.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${when(r.created)}</td><td><select data-vs="${esc(r.id)}" style="min-height:36px;border:1px solid var(--line);border-radius:4px;background:var(--bg)">${[['ok', '확정'], ['in', '입장'], ['noshow', '노쇼']].map(([k, v]) => `<option value="${k}" ${k === r.status ? 'selected' : ''}>${v}</option>`).join('')}</select></td><td><button data-vdel="${esc(r.id)}">반려</button></td></tr>`).join('')}</table>` : '<p class="small">아직 예약이 없어요.</p>'}
   <div class="ctl"><input data-walk="${x.id}" maxlength="10" placeholder="현장 추가 이름" style="min-height:36px;border:1px solid var(--line);border-radius:4px;padding:0 8px;background:var(--bg);font-size:15px;width:150px"><button data-walkadd="${x.id}">추가</button></div></div>`; }).join('')}`;
@@ -437,7 +447,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (pending && lo
 
 /* ---------- 클릭 ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('#cancelMy,[data-purgeall],[data-regall],[data-regdone],[data-fsid],[data-fst],[data-fbk],[data-fwalk],[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#discSave,#discOff,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
+  const t = e.target.closest('#cancelMy,[data-sched],[data-schedx],[data-purgeall],[data-regall],[data-regdone],[data-fsid],[data-fst],[data-fbk],[data-fwalk],[data-bn],[data-nadd],[data-nsave],[data-nshow],[data-ndel],[data-hp],[data-sm],[data-qans],[data-qdel],#priceSave,#priceFree,#discSave,#discOff,#toggleOff,[data-rsv],[data-at],[data-vdel],[data-walkadd],#toggleOpen,#capSave,#resetResv,#clearMy,[data-s2],[data-c],[data-g],[data-b],[data-wish],[data-sort],[data-edit],[data-del],[data-close],[data-rf],[data-copy],[data-rdel],[data-tobook],[data-purge],[data-rmrow],#reset,#fltBtn,#addBook,#clearSample,#adminBtn,#addRow,#again');
   if (!t) return;
   if (t.dataset.c !== undefined) { view = { ...view, q: '', cat: t.dataset.c ? [t.dataset.c] : [], sub: t.dataset.s ? [t.dataset.s] : [], cond: [] }; $('#q').value = ''; if (location.hash === '#list') render(); }
   if (t.dataset.at) { adminTab = t.dataset.at; render(); }
@@ -517,8 +527,20 @@ document.addEventListener('click', async e => {
     if (!meta.off && !t.dataset.sure) { t.dataset.sure = '1'; t.textContent = '정말 끄기 — 한 번 더 누르기'; t.style.color = 'var(--red)'; return; }
     const turnOff = !meta.off; try { await db.setMeta({ off: turnOff, cap: meta.cap || R.defaultCap }); toast(turnOff ? '예약 기능을 껐어요. 예약 없이 입장 안내가 떠요.' : '예약 기능을 다시 켰어요.'); } catch (err) { toast('저장 실패: ' + err.message); }
   }
+  if (t.dataset.schedx) { schedEdit = null; render(); }
+  if (t.dataset.sched) {
+    const sid = t.dataset.sched, o = fromInput($('#schO').value), c = fromInput($('#schC').value);
+    if (!o || isNaN(o)) return toast('열리는 날짜와 시각을 정해 주세요.');
+    if (isNaN(c) || (c && c <= o)) return toast('닫히는 때는 열리는 때보다 뒤여야 해요.');
+    const ids = sid === '*' ? SESS.map(x => x.id) : [sid];
+    const sched = { ...(meta.sched || {}) }, sess = { ...(meta.sess || {}) };
+    ids.forEach(id => { sched[id] = { o, c: c || 0 }; sess[id] = 'time'; });
+    try { await db.setMeta({ sched, sess, cap: meta.cap || R.defaultCap, off: !!meta.off }); schedEdit = null; toast(`${sid === '*' ? '모든 세션' : sessLabel(sid) + ' 세션'}: ${fmtDT(o)}에 열려요${c ? `, ${fmtDT(c)}에 닫혀요` : ''}.`); render(); }
+    catch (err) { toast('저장하지 못했어요: ' + (err.code || err.message)); }
+  }
+  if (t.dataset.sm && t.dataset.sm.endsWith('|time')) { schedEdit = t.dataset.sm.split('|')[0]; render(); return; }
   if (t.dataset.sm) {
-    const [sid, mode] = t.dataset.sm.split('|');
+    const [sid, mode] = t.dataset.sm.split('|'); schedEdit = null;
     const sess = sid === '*' ? Object.fromEntries(SESS.map(x => [x.id, mode])) : { ...(meta.sess || {}), [sid]: mode };
     try { await db.setMeta({ sess, cap: meta.cap || R.defaultCap, off: !!meta.off }); toast(sid === '*' ? `모든 세션을 '${MODE_TXT[mode]}'로 바꿨어요.` : `${sessLabel(sid)} 세션: ${MODE_TXT[mode]}`); }
     catch (err) { toast('바꾸지 못했어요: ' + (err.code || err.message)); }
@@ -668,7 +690,6 @@ document.addEventListener('submit', async e => {
     if (r.title.length < 2 || GENERIC.includes(r.title.replace(/\s/g, ''))) return fail(p + '"문제집", "수학"처럼 줄이지 말고 책 표지에 적힌 정확한 이름을 적어 주세요.', i);
     if (r.desc.length < 10) return fail(p + '책 설명을 10글자 이상 자세히 적어 주세요. (어떤 책인지, 상태가 어떤지)', i);
     if (r.note !== '없음' && r.how.length < 4) return fail(p + '필기가 있는 책이에요. 얼마나 풀었는지(또는 필기 정도)를 적어 주세요.', i);
-    if (!r.img) return fail(p + '책 사진을 올려 주세요.', i);
   }
   if (new Blob([JSON.stringify(bks)]).size > 940000) return fail('사진 용량이 너무 커요. 책 수를 줄여서 나눠 신청해 주세요.');
   if (!$('#a_agree').checked) return fail('개인정보 수집·이용에 동의해야 신청할 수 있어요.');

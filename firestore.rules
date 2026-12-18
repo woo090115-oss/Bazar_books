@@ -112,7 +112,7 @@ service cloud.firestore {
     function bookOk(b) {
       return b.title is string && b.title.size() >= 2 && b.title.size() <= 60
         && b.desc is string && b.desc.size() >= 10 && b.desc.size() <= 300
-        && b.img is string && b.img.size() > 1000 && b.img.size() <= 200000;
+        && b.img is string && b.img.size() <= 200000;  // 사진은 선택(빈 글자 허용)
     }
 
     // 나눔 신청: 누구나 보내기만 가능, 보기·수정·삭제는 관리자만
